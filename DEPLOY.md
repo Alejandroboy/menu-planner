@@ -71,10 +71,11 @@ docker compose -f docker-compose.prod.yml logs -f caddy   # следить за 
 
 ```bash
 docker compose -f docker-compose.prod.yml exec -T db \
-  psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" < apps/api/prisma/seed.sql
+  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < apps/api/prisma/seed.sql
 ```
 
-(значения `POSTGRES_USER`/`POSTGRES_DB` — те, что в `.env`).
+(одинарные кавычки важны: переменные раскрываются внутри контейнера `db`,
+где они заданы из `.env`, а не в shell хоста).
 
 ## 5. Обновление после деплоя новой версии
 
@@ -90,7 +91,7 @@ docker compose -f docker-compose.prod.yml up -d
 
 ```bash
 docker compose -f docker-compose.prod.yml exec -T db \
-  pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" > backup-$(date +%F).sql
+  sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup-$(date +%F).sql
 ```
 
 Стоит повесить это в cron на сервере и копировать дампы за пределы сервера
