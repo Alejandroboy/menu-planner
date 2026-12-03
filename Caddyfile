@@ -1,5 +1,10 @@
 {
 	email {$ACME_EMAIL}
+	# HTTP/3 needs large UDP receive buffers; on a 1GB VPS Caddy cannot
+	# raise them and QUIC can stall asset downloads. Stick to h1/h2.
+	servers {
+		protocols h1 h2
+	}
 }
 
 {$DOMAIN} {

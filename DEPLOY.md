@@ -44,10 +44,16 @@ cp .env.production.example .env
 
 ## 3. Собрать и поднять
 
+На ~1 GB VPS собирай через скрипт с `BUILDKIT_MAX_PARALLELISM=1`, иначе
+параллельный `yarn`/Vite легко уводит хост в OOM:
+
 ```bash
-docker compose -f docker-compose.prod.yml build
+chmod +x scripts/build-prod.sh
+./scripts/build-prod.sh
 docker compose -f docker-compose.prod.yml up -d
 ```
+
+(`docker compose ... build` без скрипта допустим на машине ≥2 GB RAM.)
 
 При старте `api`-контейнер сам прогоняет `prisma migrate deploy` перед
 запуском (это уже встроено в `apps/api/Dockerfile`), так что схема применится
@@ -81,7 +87,7 @@ docker compose -f docker-compose.prod.yml exec -T db \
 
 ```bash
 git pull
-docker compose -f docker-compose.prod.yml build
+./scripts/build-prod.sh
 docker compose -f docker-compose.prod.yml up -d
 ```
 
@@ -97,12 +103,55 @@ docker compose -f docker-compose.prod.yml exec -T db \
 Стоит повесить это в cron на сервере и копировать дампы за пределы сервера
 (S3/другой хост) — локальный дамп не защищает от потери самого сервера.
 
+## 7. Автоочистка диска
+
+На маленьком VPS (~15 GB) место быстро съедают Docker build cache, journald
+и логи. Скрипт `scripts/cleanup-disk.sh` чистит безопасное:
+
+- `docker builder prune` / dangling images
+- journald до 100 MB
+- старые atop-логи, apt cache, ротированные `*.gz`
+
+Поставить weekly cron (от root):
+
+```bash
+chmod +x scripts/cleanup-disk.sh
+crontab -l 2>/dev/null | grep -v cleanup-disk.sh | {
+  cat
+  echo '0 3 * * 0 /root/menu-planner/scripts/cleanup-disk.sh >> /var/log/menu-planner-cleanup.log 2>&1'
+} | crontab -
+```
+
+Путь к скрипту поправь, если репозиторий лежит не в `/root/menu-planner`.
+
+## 8. Память (~1 GB VPS)
+
+В `docker-compose.prod.yml` стоят лимиты под хост ~1 GB:
+
+| сервис | mem_limit | доп. тюнинг |
+|--------|-----------|-------------|
+| db     | 256 MB    | `shared_buffers=64MB`, `max_connections=50` |
+| api    | 256 MB    | `NODE_OPTIONS=--max-old-space-size=192` |
+| web    | 64 MB     | nginx static |
+| caddy  | 96 MB     | TLS + proxy |
+
+Сумма лимитов ~672 MB, остальное — ядро, Docker daemon, page cache.
+
+Если при сборке или под нагрузкой снова уходит в swap/OOM — в панели
+хостинга (Selectel и т.п.) увеличь RAM до **2 GB**. Лимиты выше можно
+тогда поднять (db/api по 512 MB).
+
 ## Примечания
 
 - CORS на api выставлен в `https://${DOMAIN}` (см. `docker-compose.prod.yml`)
   — это защита на случай, если кто-то решит достучаться до `api` напрямую
   в будущем; при проксировании через один домен он не критичен, но лучше
   иметь корректное значение.
+- В `Caddyfile` включены только HTTP/1.1 и HTTP/2 (без HTTP/3) — на 1 GB VPS
+  QUIC часто не поднимает UDP-буферы и рвёт загрузку ассетов.
+- Gzip в nginx и `encode` в Caddy сейчас выключены: двойное/edge-сжатие на
+  этом хосте периодически обрывало крупные JS-чанки (~24 KB) и оставляло
+  пустой SPA.
 - Если понадобится несколько окружений (staging/prod), проще всего
   скопировать `docker-compose.prod.yml` + свой `.env` в отдельную директорию
   на том же или другом сервере.

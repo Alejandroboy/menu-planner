@@ -7,6 +7,19 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+    # Keep Postgres lean on a ~1GB VPS.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - effective_cache_size=128MB
+      - -c
+      - max_connections=50
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -14,6 +27,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    mem_limit: 256m
+    mem_reservation: 128m
     networks:
       - internal
 
@@ -28,9 +43,12 @@ services:
       PORT: 3000
       NODE_ENV: production
       CORS_ORIGIN: https://${DOMAIN}
+      NODE_OPTIONS: --max-old-space-size=192
     depends_on:
       db:
         condition: service_healthy
+    mem_limit: 256m
+    mem_reservation: 128m
     networks:
       - internal
       - web
@@ -43,6 +61,8 @@ services:
         VITE_API_URL: ${VITE_API_URL:-/api}
     container_name: menu-planner-web
     restart: unless-stopped
+    mem_limit: 64m
+    mem_reservation: 32m
     networks:
       - web
 
@@ -63,6 +83,8 @@ services:
     depends_on:
       - web
       - api
+    mem_limit: 96m
+    mem_reservation: 32m
     networks:
       - web
 
