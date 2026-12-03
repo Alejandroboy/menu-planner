@@ -64,6 +64,9 @@ export const FormRecipe = ({
           value={form.defaultServings}
           onChange={(e) => setForm({ ...form, defaultServings: Number(e.target.value) })}
         />
+        <span className="text-xs text-gray-500">
+          Сколько порций подставлять при добавлении рецепта в план меню.
+        </span>
       </label>
       <label className="block">
         <span className="text-sm font-medium">Вес порции в граммах</span>

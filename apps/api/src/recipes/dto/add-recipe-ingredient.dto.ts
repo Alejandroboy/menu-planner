@@ -2,6 +2,7 @@ import { IsBoolean, IsInt, IsOptional, Min } from 'class-validator';
 
 export class AddRecipeIngredientDto {
   @IsInt()
+  @Min(1)
   ingredientId: number;
 
   @IsInt()
@@ -13,5 +14,6 @@ export class AddRecipeIngredientDto {
   applyColdProcessing?: boolean;
 
   @IsInt()
+  @Min(1)
   processingTypeId: number;
 }

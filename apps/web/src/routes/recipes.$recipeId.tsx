@@ -65,12 +65,12 @@ function RecipePage() {
             params={{ recipeId }}
             className="border rounded-md p-2"
           >
-            Изменить
+            Изменить рецепт
           </Link>
         </div>
       </div>
-      <div>Название: {data.name}</div>
       <div>Описание: {data.description}</div>
+      <div>Сервировка по умолчанию: {data.defaultServings}</div>
       <div>Порция: {data.portionWeightG} гр</div>
       <div>
         Ингредиенты
