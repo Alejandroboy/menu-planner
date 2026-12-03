@@ -3,7 +3,9 @@
 }
 
 {$DOMAIN} {
-	encode gzip zstd
+	# No encode here for now: on this 1GB VPS, Caddy gzip over HTTP/2
+	# reverse_proxy intermittently stalls large JS chunks at ~24KB and
+	# leaves the SPA blank. Upstream nginx also must not gzip.
 
 	handle /api/* {
 		reverse_proxy api:3000
