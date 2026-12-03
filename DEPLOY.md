@@ -97,12 +97,38 @@ docker compose -f docker-compose.prod.yml exec -T db \
 Стоит повесить это в cron на сервере и копировать дампы за пределы сервера
 (S3/другой хост) — локальный дамп не защищает от потери самого сервера.
 
+## 7. Автоочистка диска
+
+На маленьком VPS (~15 GB) место быстро съедают Docker build cache, journald
+и логи. Скрипт `scripts/cleanup-disk.sh` чистит безопасное:
+
+- `docker builder prune` / dangling images
+- journald до 100 MB
+- старые atop-логи, apt cache, ротированные `*.gz`
+
+Поставить weekly cron (от root):
+
+```bash
+chmod +x scripts/cleanup-disk.sh
+crontab -l 2>/dev/null | grep -v cleanup-disk.sh | {
+  cat
+  echo '0 3 * * 0 /root/menu-planner/scripts/cleanup-disk.sh >> /var/log/menu-planner-cleanup.log 2>&1'
+} | crontab -
+```
+
+Путь к скрипту поправь, если репозиторий лежит не в `/root/menu-planner`.
+
 ## Примечания
 
 - CORS на api выставлен в `https://${DOMAIN}` (см. `docker-compose.prod.yml`)
   — это защита на случай, если кто-то решит достучаться до `api` напрямую
   в будущем; при проксировании через один домен он не критичен, но лучше
   иметь корректное значение.
+- В `Caddyfile` включены только HTTP/1.1 и HTTP/2 (без HTTP/3) — на 1 GB VPS
+  QUIC часто не поднимает UDP-буферы и рвёт загрузку ассетов.
+- Gzip в nginx и `encode` в Caddy сейчас выключены: двойное/edge-сжатие на
+  этом хосте периодически обрывало крупные JS-чанки (~24 KB) и оставляло
+  пустой SPA.
 - Если понадобится несколько окружений (staging/prod), проще всего
   скопировать `docker-compose.prod.yml` + свой `.env` в отдельную директорию
   на том же или другом сервере.
