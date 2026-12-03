@@ -149,9 +149,9 @@ crontab -l 2>/dev/null | grep -v cleanup-disk.sh | {
   иметь корректное значение.
 - В `Caddyfile` включены только HTTP/1.1 и HTTP/2 (без HTTP/3) — на 1 GB VPS
   QUIC часто не поднимает UDP-буферы и рвёт загрузку ассетов.
-- Gzip в nginx и `encode` в Caddy сейчас выключены: двойное/edge-сжатие на
-  этом хосте периодически обрывало крупные JS-чанки (~24 KB) и оставляло
-  пустой SPA.
+- `encode` в Caddy и gzip в nginx выключены: на этом 1 GB VPS сжатие через
+  reverse_proxy периодически обрывает крупные JS (~20–24 KB) и оставляет
+  пустой SPA. У proxy к web стоит `flush_interval -1`.
 - Если понадобится несколько окружений (staging/prod), проще всего
   скопировать `docker-compose.prod.yml` + свой `.env` в отдельную директорию
   на том же или другом сервере.

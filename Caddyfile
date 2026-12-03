@@ -8,15 +8,19 @@
 }
 
 {$DOMAIN} {
-	# No encode here for now: on this 1GB VPS, Caddy gzip over HTTP/2
-	# reverse_proxy intermittently stalls large JS chunks at ~24KB and
-	# leaves the SPA blank. Upstream nginx also must not gzip.
+	# Keep encode off on this 1GB VPS. `encode gzip` intermittently stalls
+	# large JS chunks (~20–24KB partial) over HTTP/2 reverse_proxy and
+	# leaves the SPA blank for some clients. Upstream nginx must not gzip
+	# either. Revisit after upgrading RAM (and/or serving assets without
+	# reverse_proxy encode).
 
 	handle /api/* {
 		reverse_proxy api:3000
 	}
 
 	handle {
-		reverse_proxy web:80
+		reverse_proxy web:80 {
+			flush_interval -1
+		}
 	}
 }
