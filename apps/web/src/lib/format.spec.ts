@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   formatDate,
   formatGrams,
+  formatRecipeGrams,
   formatShoppingQuantity,
   pluralize,
   toDateInputValue,
@@ -19,6 +20,7 @@ describe('format helpers', () => {
 
   it('formats grams and shopping quantities with Russian grouping', () => {
     assert.equal(formatGrams(3740), '3\u00a0740 г');
+    assert.equal(formatRecipeGrams(149.6), '149,6 г');
     assert.equal(formatShoppingQuantity(3.74, 'кг.'), '3,74 кг.');
   });
 

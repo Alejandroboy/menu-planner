@@ -14,6 +14,10 @@ export function formatGrams(value: number) {
   return `${new Intl.NumberFormat('ru-RU').format(value)} г`;
 }
 
+export function formatRecipeGrams(value: number) {
+  return `${new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value)} г`;
+}
+
 export function formatShoppingQuantity(quantity: number, unit: string) {
   const formatted = new Intl.NumberFormat('ru-RU', {
     maximumFractionDigits: 3,

@@ -40,6 +40,10 @@ export interface RecipeIngredient {
   ingredient?: {
     id: number;
     name: string;
+    lossCold?: number;
+    lossFry?: number;
+    lossBoil?: number;
+    lossBake?: number;
   };
 }
 export interface Ingredient {

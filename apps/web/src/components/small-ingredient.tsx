@@ -3,6 +3,8 @@ import { MutationType, RecipeIngredient } from '@/api/types';
 import { processingTypeHelper } from '@/api/processing-type-helper';
 import { useRecipeIngredient } from '@/api/use-recipe-ingredient.hook';
 import { buttonClass } from '@/components/ui';
+import { formatRecipeGrams } from '@/lib/format';
+import { recipeRowWeights } from '@/lib/recipe-yield';
 import { useAuth } from '@/auth';
 
 export const SmallIngredient = ({
@@ -17,6 +19,12 @@ export const SmallIngredient = ({
   const deleteMutation = useRecipeIngredient(MutationType.DELETE, recipeId);
   const { authenticated } = useAuth();
   const name = ingredient?.name ?? `Ингредиент ${ingredientId}`;
+  const weights = recipeRowWeights({
+    grossWeightG,
+    applyColdProcessing,
+    processingTypeId,
+    ingredient,
+  });
 
   function handleDelete() {
     if (!confirm(`Удалить «${name}» из рецепта?`)) return;
@@ -36,6 +44,12 @@ export const SmallIngredient = ({
         <div className={grossWeightG >= 1 ? undefined : 'font-semibold text-clay-600'}>
           {grossWeightG >= 1 ? `${grossWeightG} г брутто` : 'Вес брутто не указан'}
         </div>
+        {grossWeightG >= 1 ? (
+          <>
+            <div>{formatRecipeGrams(weights.netG)} нетто</div>
+            <div>{formatRecipeGrams(weights.yieldG)} выход</div>
+          </>
+        ) : null}
         <div>{processingTypeHelper(processingTypeId)}</div>
         <div>Холодная обработка: {applyColdProcessing ? 'да' : 'нет'}</div>
       </div>

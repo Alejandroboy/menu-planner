@@ -13,8 +13,9 @@ import {
   StatusMessage,
   buttonClass,
 } from '@/components/ui';
-import { pluralize } from '@/lib/format';
+import { formatRecipeGrams, pluralize } from '@/lib/format';
 import { incompleteRecipeWarning } from '@/lib/recipe-completeness';
+import { recipeTotals } from '@/lib/recipe-yield';
 import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/recipes/$recipeId')({
@@ -37,6 +38,7 @@ function RecipePage() {
   const recipe = data as Recipe;
   const ingredientCount = recipe.ingredients.length;
   const completenessWarning = incompleteRecipeWarning(recipe);
+  const totals = recipeTotals(recipe.ingredients);
 
   return (
     <Page>
@@ -67,6 +69,9 @@ function RecipePage() {
           label="Состав"
           value={`${ingredientCount} ${pluralize(ingredientCount, 'продукт', 'продукта', 'продуктов')}`}
         />
+        <Stat label="Брутто" value={ingredientCount ? formatRecipeGrams(totals.grossG) : '—'} />
+        <Stat label="Нетто" value={ingredientCount ? formatRecipeGrams(totals.netG) : '—'} />
+        <Stat label="Выход" value={ingredientCount ? formatRecipeGrams(totals.yieldG) : '—'} />
       </div>
 
       <div className="mb-4 flex items-center justify-between gap-3">

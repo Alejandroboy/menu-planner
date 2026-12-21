@@ -116,6 +116,7 @@ describe('API integration', () => {
     const recipeDetail = await request(app.getHttpServer()).get(`/api/recipes/${recipeId}`);
     assert.equal(recipeDetail.status, 200);
     assert.equal(recipeDetail.body.ingredients[0].ingredient.name, `${stamp}-морковь`);
+    assert.equal(recipeDetail.body.ingredients[0].ingredient.lossCold, 1);
 
     const plan = await agent.post('/api/menu-plans').send({
       name: `${stamp}-план`,

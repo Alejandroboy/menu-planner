@@ -10,7 +10,14 @@ const recipeInclude = {
   ingredients: {
     include: {
       ingredient: {
-        select: { id: true, name: true },
+        select: {
+          id: true,
+          name: true,
+          lossCold: true,
+          lossFry: true,
+          lossBoil: true,
+          lossBake: true,
+        },
       },
     },
   },
