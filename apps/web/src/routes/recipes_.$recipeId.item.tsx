@@ -1,37 +1,95 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { MutationType } from '@/api/types';
+import { MutationType, RecipeIngredient } from '@/api/types';
 import { useRecipeIngredient } from '@/api/use-recipe-ingredient.hook';
 import { useIngredients } from '@/api/use-ingredients.hook';
+import { useRecipe } from '@/api/use-recipe.hook';
 import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
 
+type ItemSearch = {
+  recipeIngredientId?: number;
+};
+
 export const Route = createFileRoute('/recipes_/$recipeId/item')({
+  validateSearch: (search: Record<string, unknown>): ItemSearch => ({
+    recipeIngredientId:
+      search.recipeIngredientId !== undefined && search.recipeIngredientId !== ''
+        ? Number(search.recipeIngredientId)
+        : undefined,
+  }),
   component: RecipeItemPage,
 });
 
 function RecipeItemPage() {
   const { recipeId } = Route.useParams();
-  const { data, isLoading, error } = useIngredients();
-  const mutation = useRecipeIngredient(MutationType.ADD, Number(recipeId));
+  const { recipeIngredientId } = Route.useSearch();
+  const isEdit = Number.isFinite(recipeIngredientId) && (recipeIngredientId as number) > 0;
+
+  const {
+    data: ingredients,
+    isLoading: ingredientsLoading,
+    error: ingredientsError,
+  } = useIngredients();
+  const {
+    data: recipe,
+    isLoading: recipeLoading,
+    error: recipeError,
+  } = useRecipe(Number(recipeId));
+
+  const mutation = useRecipeIngredient(
+    isEdit ? MutationType.UPDATE : MutationType.ADD,
+    Number(recipeId),
+  );
+
   const [form, setForm] = useState({
     grossWeightG: 0,
     applyColdProcessing: false,
     processingTypeId: 4,
     ingredientId: 0,
   });
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    if (data?.[0] && form.ingredientId === 0) {
-      setForm((current) => ({ ...current, ingredientId: data[0].id }));
-    }
-  }, [data, form.ingredientId]);
+    if (!ingredients?.length || hydrated) return;
 
-  if (isLoading) {
+    if (isEdit && recipe?.ingredients) {
+      const row = recipe.ingredients.find((i: RecipeIngredient) => i.id === recipeIngredientId);
+      if (row) {
+        setForm({
+          grossWeightG: row.grossWeightG,
+          applyColdProcessing: row.applyColdProcessing,
+          processingTypeId: row.processingTypeId,
+          ingredientId: row.ingredientId,
+        });
+        setHydrated(true);
+        return;
+      }
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      ingredientId: prev.ingredientId || ingredients[0].id,
+    }));
+    setHydrated(true);
+  }, [ingredients, recipe, isEdit, recipeIngredientId, hydrated]);
+
+  if (ingredientsLoading || (isEdit && recipeLoading)) {
     return <StatusMessage title="Загружаем ингредиенты…" />;
   }
 
-  if (error) {
-    return <StatusMessage title="Не удалось загрузить ингредиенты" description={error.message} />;
+  if (ingredientsError) {
+    return (
+      <StatusMessage
+        title="Не удалось загрузить ингредиенты"
+        description={ingredientsError.message}
+      />
+    );
+  }
+  if (isEdit && recipeError) {
+    return <StatusMessage title="Не удалось загрузить рецепт" description={recipeError.message} />;
+  }
+  if (!ingredients?.length) {
+    return <StatusMessage title="Нет ингредиентов в справочнике" />;
   }
 
   function handleSubmit() {
@@ -40,6 +98,7 @@ function RecipeItemPage() {
       applyColdProcessing: form.applyColdProcessing,
       processingTypeId: form.processingTypeId,
       ingredientId: form.ingredientId,
+      ...(isEdit ? { recipeIngredientId } : {}),
     });
   }
 
@@ -49,7 +108,7 @@ function RecipeItemPage() {
         К рецепту
       </BackLink>
       <PageHeader
-        title="Добавить ингредиент"
+        title={isEdit ? 'Изменить ингредиент' : 'Добавить ингредиент'}
         description="Укажите продукт, вес брутто и обработку."
       />
       <Card className="max-w-2xl">
@@ -59,22 +118,18 @@ function RecipeItemPage() {
             className="field"
             onChange={(e) => setForm({ ...form, ingredientId: Number(e.target.value) })}
           >
-            {data.map(({ name, id }: { name: string; id: number }) => {
-              return (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              );
-            })}
+            {ingredients.map(({ name, id }: { name: string; id: number }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label="Холодная обработка">
           <select
             className="field"
             value={form.applyColdProcessing ? 1 : 0}
-            onChange={(e) =>
-              setForm({ ...form, applyColdProcessing: Number(e.target.value) === 1 })
-            }
+            onChange={(e) => setForm({ ...form, applyColdProcessing: e.target.value === '1' })}
           >
             <option value={0}>Нет</option>
             <option value={1}>Да</option>
@@ -100,8 +155,17 @@ function RecipeItemPage() {
             className="field"
           />
         </Field>
-        <Button onClick={handleSubmit} className="mt-6" disabled={mutation.isPending}>
-          {mutation.isPending ? 'Добавляем…' : 'Добавить'}
+        {mutation.isError ? (
+          <p className="mt-3 text-sm text-clay-600">
+            {(mutation.error as Error)?.message || 'Не удалось сохранить'}
+          </p>
+        ) : null}
+        <Button
+          onClick={handleSubmit}
+          className="mt-6"
+          disabled={mutation.isPending || form.ingredientId < 1}
+        >
+          {mutation.isPending ? 'Сохраняем…' : isEdit ? 'Сохранить' : 'Добавить'}
         </Button>
       </Card>
     </Page>

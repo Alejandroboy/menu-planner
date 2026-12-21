@@ -1,15 +1,20 @@
 import { Link } from '@tanstack/react-router';
 import { useIngredient } from '@/api/use-ingredient.hook';
-import { RecipeIngredient } from '@/api/types';
+import { MutationType, RecipeIngredient } from '@/api/types';
 import { processingTypeHelper } from '@/api/processing-type-helper';
+import { useRecipeIngredient } from '@/api/use-recipe-ingredient.hook';
+import { buttonClass } from '@/components/ui';
 
 export const SmallIngredient = ({
+  id,
+  recipeId,
   ingredientId,
   applyColdProcessing,
   grossWeightG,
   processingTypeId,
 }: RecipeIngredient) => {
   const { data, isLoading, error } = useIngredient(ingredientId);
+  const deleteMutation = useRecipeIngredient(MutationType.DELETE, recipeId);
 
   if (isLoading) {
     return (
@@ -25,18 +30,43 @@ export const SmallIngredient = ({
     );
   }
 
+  function handleDelete() {
+    if (!confirm(`Удалить «${data.name}» из рецепта?`)) return;
+    deleteMutation.mutate({ recipeIngredientId: id });
+  }
+
   return (
-    <Link
-      to="/ingredients/$ingredientId"
-      params={{ ingredientId: String(ingredientId) }}
-      className="block rounded-2xl border border-line bg-paper/70 p-4 transition hover:border-forest-500"
-    >
-      <div className="font-semibold">{data.name}</div>
+    <div className="rounded-2xl border border-line bg-paper/70 p-4">
+      <Link
+        to="/ingredients/$ingredientId"
+        params={{ ingredientId: String(ingredientId) }}
+        className="font-semibold hover:text-forest-700"
+      >
+        {data.name}
+      </Link>
       <div className="mt-2 grid gap-1 text-sm text-muted">
         <div>{grossWeightG} г брутто</div>
         <div>{processingTypeHelper(processingTypeId)}</div>
         <div>Холодная обработка: {applyColdProcessing ? 'да' : 'нет'}</div>
       </div>
-    </Link>
+      <div className="mt-3 flex gap-2">
+        <Link
+          to="/recipes/$recipeId/item"
+          params={{ recipeId: String(recipeId) }}
+          search={{ recipeIngredientId: id }}
+          className={buttonClass({ variant: 'secondary', className: 'px-3 py-1.5' })}
+        >
+          Изменить
+        </Link>
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={deleteMutation.isPending}
+          className={buttonClass({ variant: 'danger', className: 'px-3 py-1.5' })}
+        >
+          Удалить
+        </button>
+      </div>
+    </div>
   );
 };

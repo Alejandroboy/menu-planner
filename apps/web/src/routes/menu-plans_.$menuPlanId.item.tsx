@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useRecipes } from '@/api/use-recipes.hook';
 import { useMenuPlanItem } from '@/api/use-menu-plan-item.hook';
-import { MealType, MutationType } from '@/api/types';
+import { MealType, MutationType, Recipe } from '@/api/types';
 import { useEffect, useState } from 'react';
 import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
 
@@ -18,12 +18,27 @@ function MenuPlanItemPage() {
     mealType: MealType.BREAKFAST,
     servings: 1,
   });
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    if (data?.[0] && form.recipeId === 0) {
-      setForm((current) => ({ ...current, recipeId: data[0].id }));
-    }
-  }, [data, form.recipeId]);
+    if (!data?.length || hydrated) return;
+    const first = data[0] as Recipe;
+    setForm((prev) => ({
+      ...prev,
+      recipeId: first.id,
+      servings: first.defaultServings || 1,
+    }));
+    setHydrated(true);
+  }, [data, hydrated]);
+
+  function handleRecipeChange(recipeId: number) {
+    const recipe = (data as Recipe[] | undefined)?.find((r) => r.id === recipeId);
+    setForm({
+      ...form,
+      recipeId,
+      servings: recipe?.defaultServings || 1,
+    });
+  }
 
   function handleSubmit() {
     mutation.mutate({
@@ -53,7 +68,7 @@ function MenuPlanItemPage() {
           <select
             value={form.recipeId}
             className="field"
-            onChange={(e) => setForm({ ...form, recipeId: Number(e.target.value) })}
+            onChange={(e) => handleRecipeChange(Number(e.target.value))}
           >
             {data.map(({ name, id }: { name: string; id: number }) => {
               return (
@@ -75,7 +90,10 @@ function MenuPlanItemPage() {
             <option value={MealType.DINNER}>Ужин</option>
           </select>
         </Field>
-        <Field label="Количество порций">
+        <Field
+          label="Количество порций"
+          hint="Подставляется из «Сервировка по умолчанию» рецепта; можно изменить."
+        >
           <input
             type="number"
             value={form.servings}
@@ -83,7 +101,11 @@ function MenuPlanItemPage() {
             onChange={(e) => setForm({ ...form, servings: Number(e.target.value) })}
           />
         </Field>
-        <Button onClick={handleSubmit} className="mt-6" disabled={mutation.isPending}>
+        <Button
+          onClick={handleSubmit}
+          className="mt-6"
+          disabled={form.recipeId < 1 || mutation.isPending}
+        >
           {mutation.isPending ? 'Добавляем…' : 'Добавить'}
         </Button>
       </Card>

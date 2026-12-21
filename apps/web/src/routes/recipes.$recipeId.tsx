@@ -46,7 +46,7 @@ function RecipePage() {
             params={{ recipeId }}
             className={buttonClass({ variant: 'secondary' })}
           >
-            Изменить
+            Изменить рецепт
           </Link>
         }
       />

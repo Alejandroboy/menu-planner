@@ -38,14 +38,16 @@ export class ShoppingService {
         }
 
         switch (ingredient.processingTypeId) {
-          case 2:
+          case 1: // Варка
             grams *= ingredient.ingredient.lossBoil;
             break;
-          case 3:
+          case 2: // Жарка
             grams *= ingredient.ingredient.lossFry;
             break;
-          case 4:
+          case 3: // Запекание
             grams *= ingredient.ingredient.lossBake;
+            break;
+          // 4 = Нет обработки — без термопотерь
         }
 
         const existing = totals.get(ingredient.ingredientId);

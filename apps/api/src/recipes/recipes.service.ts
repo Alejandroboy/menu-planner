@@ -3,6 +3,7 @@ import { CreateRecipeDto } from '@/recipes/dto/create-recipe.dto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { UpdateRecipeDto } from '@/recipes/dto/update-recipe.dto';
 import { AddRecipeIngredientDto } from '@/recipes/dto/add-recipe-ingredient.dto';
+import { UpdateRecipeIngredientDto } from '@/recipes/dto/update-recipe-ingredient.dto';
 
 @Injectable()
 export class RecipesService {
@@ -48,6 +49,17 @@ export class RecipesService {
   async addIngredient(recipeId: number, dto: AddRecipeIngredientDto) {
     return this.prismaService.recipeIngredient.create({
       data: { ...dto, recipeId },
+    });
+  }
+
+  async updateIngredient(id: number, dto: UpdateRecipeIngredientDto) {
+    const existing = await this.prismaService.recipeIngredient.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Recipe ingredient with id ${id} not found`);
+    }
+    return this.prismaService.recipeIngredient.update({
+      where: { id },
+      data: dto,
     });
   }
 

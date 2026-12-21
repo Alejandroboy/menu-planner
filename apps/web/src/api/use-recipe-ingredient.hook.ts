@@ -3,6 +3,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { useNavigate } from '@tanstack/react-router';
 
+type RecipeIngredientPayload = {
+  grossWeightG?: number;
+  applyColdProcessing?: boolean;
+  processingTypeId?: number;
+  ingredientId?: number;
+  /** Junction row id (`recipe_ingredients.id`), used for UPDATE/DELETE */
+  recipeIngredientId?: number;
+};
+
 export const useRecipeIngredient = (type: MutationType, recipeId: number) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -13,12 +22,8 @@ export const useRecipeIngredient = (type: MutationType, recipeId: number) => {
       applyColdProcessing,
       processingTypeId,
       ingredientId,
-    }: {
-      grossWeightG?: number;
-      applyColdProcessing?: boolean;
-      processingTypeId?: number;
-      ingredientId?: number;
-    }) => {
+      recipeIngredientId,
+    }: RecipeIngredientPayload) => {
       if (type === MutationType.ADD) {
         return api
           .post(`recipes/${recipeId}/ingredients`, {
@@ -29,16 +34,29 @@ export const useRecipeIngredient = (type: MutationType, recipeId: number) => {
           })
           .then((r) => r.data);
       }
+      if (type === MutationType.UPDATE) {
+        return api
+          .patch(`recipes/${recipeId}/ingredients/${recipeIngredientId}`, {
+            grossWeightG,
+            applyColdProcessing,
+            processingTypeId,
+            ingredientId,
+          })
+          .then((r) => r.data);
+      }
       if (type === MutationType.DELETE) {
-        return api.delete(`recipes/${recipeId}/ingredients/${ingredientId}`).then((r) => r.data);
+        return api
+          .delete(`recipes/${recipeId}/ingredients/${recipeIngredientId}`)
+          .then((r) => r.data);
       }
     },
 
-    onSuccess: async (recipeIngredient: RecipeIngredient) => {
-      queryClient.invalidateQueries({ queryKey: ['recipes'] });
+    onSuccess: async (recipeIngredient?: RecipeIngredient) => {
+      await queryClient.invalidateQueries({ queryKey: ['recipes'] });
+      await queryClient.invalidateQueries({ queryKey: ['recipes', recipeId] });
       navigate({
         to: '/recipes/$recipeId',
-        params: { recipeId: String(recipeIngredient.recipeId) },
+        params: { recipeId: String(recipeIngredient?.recipeId ?? recipeId) },
       });
     },
   });

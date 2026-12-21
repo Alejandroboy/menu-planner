@@ -4,6 +4,7 @@ import { RecipesService } from '@/recipes/recipes.service';
 import { CreateRecipeDto } from '@/recipes/dto/create-recipe.dto';
 import { UpdateRecipeDto } from '@/recipes/dto/update-recipe.dto';
 import { AddRecipeIngredientDto } from '@/recipes/dto/add-recipe-ingredient.dto';
+import { UpdateRecipeIngredientDto } from '@/recipes/dto/update-recipe-ingredient.dto';
 
 @ApiTags('recipes')
 @Controller('recipes')
@@ -40,8 +41,16 @@ export class RecipesController {
     return this.recipesService.addIngredient(id, dto);
   }
 
-  @Delete(':id/ingredients/:ingredientId')
-  deleteIngredient(@Param('ingredientId', ParseIntPipe) ingredientId: number) {
-    return this.recipesService.deleteIngredient(ingredientId);
+  @Patch(':id/ingredients/:recipeIngredientId')
+  updateIngredient(
+    @Param('recipeIngredientId', ParseIntPipe) recipeIngredientId: number,
+    @Body() dto: UpdateRecipeIngredientDto,
+  ) {
+    return this.recipesService.updateIngredient(recipeIngredientId, dto);
+  }
+
+  @Delete(':id/ingredients/:recipeIngredientId')
+  deleteIngredient(@Param('recipeIngredientId', ParseIntPipe) recipeIngredientId: number) {
+    return this.recipesService.deleteIngredient(recipeIngredientId);
   }
 }
