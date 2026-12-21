@@ -2,16 +2,22 @@ import { useCreateOrUpdateIngredient } from '@/api/use-create-or-update-ingredie
 import { Button, Field } from '@/components/ui';
 import { useState } from 'react';
 
+const UNIT_GRAMS: Record<number, number> = {
+  1: 1,
+  2: 1000,
+  4: 1000,
+};
+
 export const FormIngredient = ({
   type = 'create',
   ingredientId = 0,
   name = '',
   unitId = 1,
-  gramsPerUnit = 0,
-  lossCold = 0,
-  lossFry = 0,
-  lossBoil = 0,
-  lossBake = 0,
+  gramsPerUnit,
+  lossCold = 1,
+  lossFry = 1,
+  lossBoil = 1,
+  lossBake = 1,
 }: {
   type: string;
   ingredientId?: number;
@@ -28,12 +34,20 @@ export const FormIngredient = ({
   const [form, setForm] = useState({
     name: name,
     unitId: unitId,
-    gramsPerUnit: gramsPerUnit,
+    gramsPerUnit: gramsPerUnit ?? UNIT_GRAMS[unitId] ?? 1,
     lossCold: lossCold,
     lossFry: lossFry,
     lossBoil: lossBoil,
     lossBake: lossBake,
   });
+
+  const canSave =
+    form.name.trim().length > 0 &&
+    form.gramsPerUnit > 0 &&
+    form.lossCold > 0 &&
+    form.lossFry > 0 &&
+    form.lossBoil > 0 &&
+    form.lossBake > 0;
 
   function handleSubmit() {
     mutation.mutate({
@@ -62,7 +76,17 @@ export const FormIngredient = ({
           <select
             value={form.unitId}
             className="field"
-            onChange={(e) => setForm({ ...form, unitId: Number(e.target.value) })}
+            onChange={(e) => {
+              const nextUnitId = Number(e.target.value);
+              setForm({
+                ...form,
+                unitId: nextUnitId,
+                gramsPerUnit:
+                  type === 'create'
+                    ? (UNIT_GRAMS[nextUnitId] ?? form.gramsPerUnit)
+                    : form.gramsPerUnit,
+              });
+            }}
           >
             <option value="1">гр.</option>
             <option value="2">кг.</option>
@@ -74,6 +98,8 @@ export const FormIngredient = ({
           <input
             className="field"
             type="number"
+            min="0.01"
+            step="0.01"
             value={form.gramsPerUnit}
             onChange={(e) => setForm({ ...form, gramsPerUnit: Number(e.target.value) })}
           />
@@ -85,7 +111,7 @@ export const FormIngredient = ({
             className="field"
             type="number"
             step="0.01"
-            min="0"
+            min="0.01"
             value={form.lossCold}
             onChange={(e) => setForm({ ...form, lossCold: Number(e.target.value) })}
           />
@@ -95,7 +121,7 @@ export const FormIngredient = ({
             className="field"
             type="number"
             step="0.01"
-            min="0"
+            min="0.01"
             value={form.lossFry}
             onChange={(e) => setForm({ ...form, lossFry: Number(e.target.value) })}
           />
@@ -105,7 +131,7 @@ export const FormIngredient = ({
             className="field"
             type="number"
             step="0.01"
-            min="0"
+            min="0.01"
             value={form.lossBoil}
             onChange={(e) => setForm({ ...form, lossBoil: Number(e.target.value) })}
           />
@@ -115,7 +141,7 @@ export const FormIngredient = ({
             className="field"
             type="number"
             step="0.01"
-            min="0"
+            min="0.01"
             value={form.lossBake}
             onChange={(e) => setForm({ ...form, lossBake: Number(e.target.value) })}
           />
@@ -126,11 +152,7 @@ export const FormIngredient = ({
           {(mutation.error as Error)?.message || 'Не удалось сохранить'}
         </p>
       ) : null}
-      <Button
-        onClick={handleSubmit}
-        className="mt-6"
-        disabled={!form.name.trim() || mutation.isPending}
-      >
+      <Button onClick={handleSubmit} className="mt-6" disabled={!canSave || mutation.isPending}>
         {mutation.isPending ? 'Сохраняем…' : type === 'create' ? 'Создать' : 'Обновить'}
       </Button>
     </div>

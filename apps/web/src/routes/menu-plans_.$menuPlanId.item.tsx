@@ -5,6 +5,7 @@ import { useMenuPlanItem } from '@/api/use-menu-plan-item.hook';
 import { MealType, MenuPlan, MutationType, Recipe } from '@/api/types';
 import { useEffect, useState } from 'react';
 import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
+import { SearchableSelect } from '@/components/searchable-select';
 import { RequireAuth } from '@/components/require-auth';
 import { isRecipeComplete, recipeOptionLabel } from '@/lib/recipe-completeness';
 
@@ -66,13 +67,6 @@ function MenuPlanItemPage() {
       return;
     }
 
-    const recipes = data as Recipe[];
-    const first = recipes.find((recipe) => isRecipeComplete(recipe)) ?? recipes[0];
-    setForm((prev) => ({
-      ...prev,
-      recipeId: first.id,
-      servings: first.defaultServings || 1,
-    }));
     setHydrated(true);
   }, [data, hydrated, isEdit, plan, editingItem]);
 
@@ -133,21 +127,18 @@ function MenuPlanItemPage() {
           description="Выберите рецепт, приём пищи и число порций."
         />
         <Card className="max-w-2xl">
-          <Field label="Рецепт">
-            <select
-              value={form.recipeId}
-              className="field"
-              onChange={(e) => handleRecipeChange(Number(e.target.value))}
-            >
-              {(data as Recipe[]).map((recipe) => {
-                return (
-                  <option key={recipe.id} value={recipe.id} disabled={!isRecipeComplete(recipe)}>
-                    {recipeOptionLabel(recipe)}
-                  </option>
-                );
-              })}
-            </select>
-          </Field>
+          <SearchableSelect
+            label="Рецепт"
+            searchLabel="Найти рецепт"
+            placeholder="Выберите рецепт"
+            value={form.recipeId}
+            onChange={handleRecipeChange}
+            options={(data as Recipe[]).map((recipe) => ({
+              value: recipe.id,
+              label: recipeOptionLabel(recipe),
+              disabled: !isRecipeComplete(recipe),
+            }))}
+          />
           <Field label="Тип питания">
             <select
               value={form.mealType}

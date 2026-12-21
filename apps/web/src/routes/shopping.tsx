@@ -7,6 +7,7 @@ import { ShoppingList } from '@/components/shopping-list';
 import { Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
 import { formatDate, pluralize, toDateInputValue } from '@/lib/format';
 import { incompletePlanRecipes } from '@/lib/recipe-completeness';
+import { sortPlansByDateDesc } from '@/lib/plan-sort';
 import { weekRange } from '@/lib/week-range';
 
 export const Route = createFileRoute('/shopping')({
@@ -28,7 +29,7 @@ function ShoppingPage() {
   const [weekDate, setWeekDate] = useState(todayInputValue());
   const range = weekRange(weekDate);
 
-  const plans = (plansQuery.data ?? []) as MenuPlan[];
+  const plans = sortPlansByDateDesc((plansQuery.data ?? []) as MenuPlan[]);
   const weekPlans = useMemo(
     () =>
       plans.filter((plan) => {

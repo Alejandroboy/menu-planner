@@ -21,7 +21,6 @@ export class IngredientsController {
 
   @Post()
   create(@Body() dto: CreateIngredientDto) {
-    console.log('>>>>>>>>>dto', dto);
     return this.ingredientsService.create(dto);
   }
 

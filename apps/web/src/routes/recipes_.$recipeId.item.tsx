@@ -5,6 +5,7 @@ import { useRecipeIngredient } from '@/api/use-recipe-ingredient.hook';
 import { useIngredients } from '@/api/use-ingredients.hook';
 import { useRecipe } from '@/api/use-recipe.hook';
 import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
+import { SearchableSelect } from '@/components/searchable-select';
 import { RequireAuth } from '@/components/require-auth';
 
 type ItemSearch = {
@@ -43,8 +44,8 @@ function RecipeItemPage() {
   );
 
   const [form, setForm] = useState({
-    grossWeightG: 0,
-    applyColdProcessing: false,
+    grossWeightG: '',
+    applyColdProcessing: true,
     processingTypeId: 4,
     ingredientId: 0,
   });
@@ -57,7 +58,7 @@ function RecipeItemPage() {
       const row = recipe.ingredients.find((i: RecipeIngredient) => i.id === recipeIngredientId);
       if (row) {
         setForm({
-          grossWeightG: row.grossWeightG,
+          grossWeightG: row.grossWeightG > 0 ? String(row.grossWeightG) : '',
           applyColdProcessing: row.applyColdProcessing,
           processingTypeId: row.processingTypeId,
           ingredientId: row.ingredientId,
@@ -67,10 +68,6 @@ function RecipeItemPage() {
       }
     }
 
-    setForm((prev) => ({
-      ...prev,
-      ingredientId: prev.ingredientId || ingredients[0].id,
-    }));
     setHydrated(true);
   }, [ingredients, recipe, isEdit, recipeIngredientId, hydrated]);
 
@@ -93,9 +90,11 @@ function RecipeItemPage() {
     return <StatusMessage title="Нет ингредиентов в справочнике" />;
   }
 
+  const grossWeightG = Number(form.grossWeightG);
+
   function handleSubmit() {
     mutation.mutate({
-      grossWeightG: form.grossWeightG,
+      grossWeightG,
       applyColdProcessing: form.applyColdProcessing,
       processingTypeId: form.processingTypeId,
       ingredientId: form.ingredientId,
@@ -114,19 +113,17 @@ function RecipeItemPage() {
           description="Укажите продукт, вес брутто и обработку."
         />
         <Card className="max-w-2xl">
-          <Field label="Ингредиент">
-            <select
-              value={form.ingredientId}
-              className="field"
-              onChange={(e) => setForm({ ...form, ingredientId: Number(e.target.value) })}
-            >
-              {ingredients.map(({ name, id }: { name: string; id: number }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <SearchableSelect
+            label="Ингредиент"
+            searchLabel="Найти продукт"
+            placeholder="Выберите продукт"
+            value={form.ingredientId}
+            onChange={(ingredientId) => setForm({ ...form, ingredientId })}
+            options={ingredients.map(({ name, id }: { name: string; id: number }) => ({
+              value: id,
+              label: name,
+            }))}
+          />
           <Field label="Холодная обработка">
             <select
               className="field"
@@ -155,7 +152,8 @@ function RecipeItemPage() {
               min={1}
               step={1}
               value={form.grossWeightG}
-              onChange={(e) => setForm({ ...form, grossWeightG: Number(e.target.value) })}
+              placeholder="Например, 150"
+              onChange={(e) => setForm({ ...form, grossWeightG: e.target.value })}
               className="field"
             />
           </Field>
@@ -167,7 +165,7 @@ function RecipeItemPage() {
           <Button
             onClick={handleSubmit}
             className="mt-6"
-            disabled={mutation.isPending || form.ingredientId < 1 || form.grossWeightG < 1}
+            disabled={mutation.isPending || form.ingredientId < 1 || !(grossWeightG >= 1)}
           >
             {mutation.isPending ? 'Сохраняем…' : isEdit ? 'Сохранить' : 'Добавить'}
           </Button>

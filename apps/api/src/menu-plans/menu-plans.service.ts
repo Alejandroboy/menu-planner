@@ -35,7 +35,7 @@ export class MenuPlansService {
   findAll() {
     return this.prismaService.menuPlan.findMany({
       include: menuPlanInclude,
-      orderBy: { name: 'asc' },
+      orderBy: [{ date: 'desc' }, { name: 'asc' }],
     });
   }
 

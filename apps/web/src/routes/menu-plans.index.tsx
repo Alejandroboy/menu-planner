@@ -15,6 +15,7 @@ import {
   buttonClass,
 } from '@/components/ui';
 import { formatDate, pluralize } from '@/lib/format';
+import { sortPlansByDateDesc } from '@/lib/plan-sort';
 import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/menu-plans/')({
@@ -27,7 +28,7 @@ function MenuPlansPage() {
   const { authenticated } = useAuth();
   const [query, setQuery] = useState('');
 
-  const plans = (data ?? []) as MenuPlan[];
+  const plans = sortPlansByDateDesc((data ?? []) as MenuPlan[]);
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     if (!normalized) return plans;

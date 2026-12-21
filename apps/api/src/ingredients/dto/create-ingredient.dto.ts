@@ -15,30 +15,30 @@ export class CreateIngredientDto {
 
   @Type(() => Number)
   @IsNumber()
-  @Min(0)
+  @Min(0.001)
   gramsPerUnit: number;
 
   @Type(() => Number)
   @IsNumber()
-  @Min(0)
+  @Min(0.001)
   @Max(5)
   lossCold: number;
 
   @Type(() => Number)
   @IsNumber()
-  @Min(0)
+  @Min(0.001)
   @Max(5)
   lossFry: number;
 
   @Type(() => Number)
   @IsNumber()
-  @Min(0)
+  @Min(0.001)
   @Max(5)
   lossBoil: number;
 
   @Type(() => Number)
   @IsNumber()
-  @Min(0)
+  @Min(0.001)
   @Max(5)
   lossBake: number;
 }

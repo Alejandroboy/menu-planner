@@ -15,6 +15,7 @@ const navItems = [
   { to: '/shopping', label: 'Закупка' },
   { to: '/recipes', label: 'Рецепты' },
   { to: '/ingredients', label: 'Ингредиенты' },
+  { to: '/quality', label: 'Проверка' },
 ] as const;
 
 function RootComponent() {
@@ -65,9 +66,11 @@ function RootComponent() {
           <Outlet />
         </main>
       </div>
-      <div className="print:hidden">
-        <TanStackRouterDevtools />
-      </div>
+      {import.meta.env.DEV ? (
+        <div className="print:hidden">
+          <TanStackRouterDevtools />
+        </div>
+      ) : null}
     </React.Fragment>
   );
 }

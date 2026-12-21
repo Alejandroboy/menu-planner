@@ -16,6 +16,24 @@ async function createService(prisma: unknown) {
 const plan = { id: 4, name: 'Понедельник', items: [] };
 
 describe('MenuPlansService', () => {
+  it('lists plans by date descending', async () => {
+    let received: unknown;
+    const service = await createService({
+      menuPlan: {
+        findMany: async (args: unknown) => {
+          received = args;
+          return [];
+        },
+      },
+    });
+
+    await service.findAll();
+    assert.deepEqual((received as { orderBy: unknown }).orderBy, [
+      { date: 'desc' },
+      { name: 'asc' },
+    ]);
+  });
+
   it('throws when the plan does not exist', async () => {
     const service = await createService({
       menuPlan: { findUnique: async () => null },

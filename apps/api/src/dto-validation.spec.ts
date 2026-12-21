@@ -69,6 +69,30 @@ describe('DTO validation', () => {
     assert.equal(negativeGrams.length > 0, true);
   });
 
+  it('rejects an ingredient with zero grams or zero yield', async () => {
+    const zeroGrams = await errorsOf(CreateIngredientDto, {
+      name: 'Соль',
+      unitId: 1,
+      gramsPerUnit: 0,
+      lossCold: 1,
+      lossFry: 1,
+      lossBoil: 1,
+      lossBake: 1,
+    });
+    const zeroYield = await errorsOf(CreateIngredientDto, {
+      name: 'Соль',
+      unitId: 1,
+      gramsPerUnit: 1,
+      lossCold: 0,
+      lossFry: 1,
+      lossBoil: 1,
+      lossBake: 1,
+    });
+
+    assert.equal(zeroGrams.length > 0, true);
+    assert.equal(zeroYield.length > 0, true);
+  });
+
   it('rejects a plan dish with an unknown meal type or zero servings', async () => {
     const badMeal = await errorsOf(AddMenuPlanItemDto, {
       recipeId: 1,
