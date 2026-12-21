@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useIngredient } from '@/api/use-ingredient.hook';
 import { FormIngredient } from '@/components/form-ingredient';
 import { BackLink, Card, Page, PageHeader, StatusMessage } from '@/components/ui';
+import { RequireAuth } from '@/components/require-auth';
 
 export const Route = createFileRoute('/ingredients_/$ingredientId/update')({
   component: IngredientUpdatePage,
@@ -19,6 +20,7 @@ function IngredientUpdatePage() {
   }
 
   return (
+    <RequireAuth>
     <Page>
       <BackLink to="/ingredients/$ingredientId" params={{ ingredientId }}>
         К ингредиенту
@@ -38,5 +40,6 @@ function IngredientUpdatePage() {
         />
       </Card>
     </Page>
+    </RequireAuth>
   );
 }

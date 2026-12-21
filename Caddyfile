@@ -14,6 +14,10 @@
 	# either. Revisit after upgrading RAM (and/or serving assets without
 	# reverse_proxy encode).
 
+	handle /api/docs* {
+		respond 404
+	}
+
 	handle /api/* {
 		reverse_proxy api:3000
 	}

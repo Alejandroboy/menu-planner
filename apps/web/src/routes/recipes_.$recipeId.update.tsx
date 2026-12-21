@@ -3,6 +3,7 @@ import { MutationType } from '@/api/types';
 import { FormRecipe } from '@/components/form-recipe';
 import { useRecipe } from '@/api/use-recipe.hook';
 import { BackLink, Card, Page, PageHeader, StatusMessage } from '@/components/ui';
+import { RequireAuth } from '@/components/require-auth';
 
 export const Route = createFileRoute('/recipes_/$recipeId/update')({
   component: RecipesUpdatePage,
@@ -21,6 +22,7 @@ function RecipesUpdatePage() {
     return <StatusMessage title="Не удалось загрузить рецепт" description={error.message} />;
   }
   return (
+    <RequireAuth>
     <Page>
       <BackLink to="/recipes/$recipeId" params={{ recipeId }}>
         К рецепту
@@ -37,5 +39,6 @@ function RecipesUpdatePage() {
         />
       </Card>
     </Page>
+    </RequireAuth>
   );
 }

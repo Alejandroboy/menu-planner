@@ -17,6 +17,7 @@ import {
   buttonClass,
 } from '@/components/ui';
 import { formatDate, pluralize } from '@/lib/format';
+import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/menu-plans/$menuPlanId')({
   component: MenuPlanPage,
@@ -34,6 +35,7 @@ function MenuPlanPage() {
   const { menuPlanId } = Route.useParams();
   const { data, isLoading, error } = useMenuPlan(Number(menuPlanId));
   const mutation = useMenuPlanItem(MutationType.DELETE, Number(menuPlanId));
+  const { authenticated } = useAuth();
 
   if (isLoading) {
     return <StatusMessage title="Загружаем план…" />;
@@ -58,23 +60,25 @@ function MenuPlanPage() {
         title={plan.name}
         description={formatDate(plan.date)}
         actions={
-          <>
-            <Link
-              to="/menu-plans/$menuPlanId/update"
-              params={{ menuPlanId }}
-              className={buttonClass({ variant: 'secondary' })}
-            >
-              Изменить
-            </Link>
-            <Link
-              to="/menu-plans/$menuPlanId/item"
-              params={{ menuPlanId }}
-              className={buttonClass()}
-            >
-              <IconPlus />
-              Добавить блюдо
-            </Link>
-          </>
+          authenticated ? (
+            <>
+              <Link
+                to="/menu-plans/$menuPlanId/update"
+                params={{ menuPlanId }}
+                className={buttonClass({ variant: 'secondary' })}
+              >
+                Изменить
+              </Link>
+              <Link
+                to="/menu-plans/$menuPlanId/item"
+                params={{ menuPlanId }}
+                className={buttonClass()}
+              >
+                <IconPlus />
+                Добавить блюдо
+              </Link>
+            </>
+          ) : null
         }
       />
 
@@ -91,13 +95,15 @@ function MenuPlanPage() {
           title="В плане пока нет блюд"
           description="Добавьте завтрак, обед или ужин — список покупок посчитается сам."
           action={
-            <Link
-              to="/menu-plans/$menuPlanId/item"
-              params={{ menuPlanId }}
-              className={buttonClass()}
-            >
-              Добавить блюдо
-            </Link>
+            authenticated ? (
+              <Link
+                to="/menu-plans/$menuPlanId/item"
+                params={{ menuPlanId }}
+                className={buttonClass()}
+              >
+                Добавить блюдо
+              </Link>
+            ) : null
           }
         />
       ) : (
@@ -107,6 +113,7 @@ function MenuPlanPage() {
               key={mealType}
               title={mealLabels[mealType]}
               items={items}
+              canEdit={authenticated}
               onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
             />
           ))}
@@ -114,6 +121,7 @@ function MenuPlanPage() {
             <MealColumn
               title="Без типа"
               items={untyped}
+              canEdit={authenticated}
               onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
             />
           ) : null}
@@ -128,10 +136,12 @@ function MenuPlanPage() {
 function MealColumn({
   title,
   items,
+  canEdit,
   onDelete,
 }: {
   title: string;
   items: MenuPlanItem[];
+  canEdit: boolean;
   onDelete: (id: number) => void;
 }) {
   return (
@@ -150,11 +160,13 @@ function MealColumn({
                 <SmallRecipe recipeId={item.recipeId} />
                 <p className="mt-1 text-sm text-muted">{item.servings} порц.</p>
               </div>
-              <DeleteButton
-                label="Удалить блюдо из плана"
-                confirmMessage="Убрать это блюдо из плана?"
-                onDelete={() => onDelete(item.id)}
-              />
+              {canEdit ? (
+                <DeleteButton
+                  label="Удалить блюдо из плана"
+                  confirmMessage="Убрать это блюдо из плана?"
+                  onDelete={() => onDelete(item.id)}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

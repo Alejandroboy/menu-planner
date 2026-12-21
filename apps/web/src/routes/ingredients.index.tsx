@@ -13,6 +13,7 @@ import {
   StatusMessage,
   buttonClass,
 } from '@/components/ui';
+import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/ingredients/')({
   component: IngredientsPage,
@@ -21,6 +22,7 @@ export const Route = createFileRoute('/ingredients/')({
 function IngredientsPage() {
   const { data, isLoading, error } = useIngredients();
   const mutation = useDeleteIngredient();
+  const { authenticated } = useAuth();
   const [query, setQuery] = useState('');
 
   const ingredients = (data ?? []) as Ingredient[];
@@ -47,10 +49,12 @@ function IngredientsPage() {
         title="Ингредиенты"
         description="Продукты, единицы измерения и коэффициенты выхода после обработки."
         actions={
-          <Link to="/ingredients/new" className={buttonClass()}>
-            <IconPlus />
-            Новый ингредиент
-          </Link>
+          authenticated ? (
+            <Link to="/ingredients/new" className={buttonClass()}>
+              <IconPlus />
+              Новый ингредиент
+            </Link>
+          ) : null
         }
       />
 
@@ -63,7 +67,7 @@ function IngredientsPage() {
             query ? 'Попробуйте другое название.' : 'Добавьте продукты, чтобы собирать рецепты.'
           }
           action={
-            query ? null : (
+            query || !authenticated ? null : (
               <Link to="/ingredients/new" className={buttonClass()}>
                 Создать ингредиент
               </Link>
@@ -86,11 +90,13 @@ function IngredientsPage() {
                     {ingredient.gramsPerUnit ? ` · ${ingredient.gramsPerUnit} г` : ''}
                   </p>
                 </Link>
-                <DeleteButton
-                  label={`Удалить ингредиент ${ingredient.name}`}
-                  confirmMessage={`Удалить ингредиент «${ingredient.name}»?`}
-                  onDelete={() => mutation.mutate({ id: ingredient.id })}
-                />
+                {authenticated ? (
+                  <DeleteButton
+                    label={`Удалить ингредиент ${ingredient.name}`}
+                    confirmMessage={`Удалить ингредиент «${ingredient.name}»?`}
+                    onDelete={() => mutation.mutate({ id: ingredient.id })}
+                  />
+                ) : null}
               </article>
             </li>
           ))}

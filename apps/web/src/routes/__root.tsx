@@ -2,6 +2,8 @@ import * as React from 'react';
 import { Outlet, createRootRoute, Link } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import { cn } from '@/lib/cn';
+import { useAuth } from '@/auth';
+import { Button, buttonClass } from '@/components/ui';
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -15,6 +17,8 @@ const navItems = [
 ] as const;
 
 function RootComponent() {
+  const { authenticated, logout } = useAuth();
+
   return (
     <React.Fragment>
       <div className="min-h-screen">
@@ -29,20 +33,31 @@ function RootComponent() {
                 <span className="text-xs text-muted">планировщик питания</span>
               </span>
             </Link>
-            <nav className="flex flex-wrap gap-1">
-              {navItems.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={cn(
-                    'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
-                    '[&.active]:bg-forest-600 [&.active]:text-cream',
-                  )}
-                >
-                  {item.label}
+            <div className="flex flex-wrap items-center gap-2">
+              <nav className="flex flex-wrap gap-1">
+                {navItems.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={cn(
+                      'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
+                      '[&.active]:bg-forest-600 [&.active]:text-cream',
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </nav>
+              {authenticated ? (
+                <Button variant="secondary" onClick={() => logout()}>
+                  Выйти
+                </Button>
+              ) : (
+                <Link to="/login" className={buttonClass({ variant: 'secondary' })}>
+                  Войти
                 </Link>
-              ))}
-            </nav>
+              )}
+            </div>
           </div>
         </header>
         <main>

@@ -36,6 +36,8 @@ cp .env.production.example .env
 Заполнить в `.env`:
 
 - `POSTGRES_PASSWORD` — сгенерировать случайный, например `openssl rand -base64 24`.
+- `AUTH_PASSWORD` — пароль для входа и любых изменений данных.
+- `AUTH_SECRET` — случайная строка для подписи cookie, например `openssl rand -base64 32`.
 - `DOMAIN` — реальный домен (должен уже резолвиться на сервер).
 - `ACME_EMAIL` — почта для Let's Encrypt (уведомления об истечении и т.п.).
 

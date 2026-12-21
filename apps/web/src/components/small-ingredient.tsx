@@ -4,6 +4,7 @@ import { MutationType, RecipeIngredient } from '@/api/types';
 import { processingTypeHelper } from '@/api/processing-type-helper';
 import { useRecipeIngredient } from '@/api/use-recipe-ingredient.hook';
 import { buttonClass } from '@/components/ui';
+import { useAuth } from '@/auth';
 
 export const SmallIngredient = ({
   id,
@@ -15,6 +16,7 @@ export const SmallIngredient = ({
 }: RecipeIngredient) => {
   const { data, isLoading, error } = useIngredient(ingredientId);
   const deleteMutation = useRecipeIngredient(MutationType.DELETE, recipeId);
+  const { authenticated } = useAuth();
 
   if (isLoading) {
     return (
@@ -49,24 +51,26 @@ export const SmallIngredient = ({
         <div>{processingTypeHelper(processingTypeId)}</div>
         <div>Холодная обработка: {applyColdProcessing ? 'да' : 'нет'}</div>
       </div>
-      <div className="mt-3 flex gap-2">
-        <Link
-          to="/recipes/$recipeId/item"
-          params={{ recipeId: String(recipeId) }}
-          search={{ recipeIngredientId: id }}
-          className={buttonClass({ variant: 'secondary', className: 'px-3 py-1.5' })}
-        >
-          Изменить
-        </Link>
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={deleteMutation.isPending}
-          className={buttonClass({ variant: 'danger', className: 'px-3 py-1.5' })}
-        >
-          Удалить
-        </button>
-      </div>
+      {authenticated ? (
+        <div className="mt-3 flex gap-2">
+          <Link
+            to="/recipes/$recipeId/item"
+            params={{ recipeId: String(recipeId) }}
+            search={{ recipeIngredientId: id }}
+            className={buttonClass({ variant: 'secondary', className: 'px-3 py-1.5' })}
+          >
+            Изменить
+          </Link>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleteMutation.isPending}
+            className={buttonClass({ variant: 'danger', className: 'px-3 py-1.5' })}
+          >
+            Удалить
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 };

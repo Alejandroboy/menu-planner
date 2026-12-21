@@ -14,6 +14,7 @@ import {
   buttonClass,
 } from '@/components/ui';
 import { pluralize } from '@/lib/format';
+import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/recipes/')({
   component: RecipesPage,
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/recipes/')({
 function RecipesPage() {
   const { data, isLoading, error } = useRecipes();
   const mutation = useDeleteRecipe();
+  const { authenticated } = useAuth();
   const [query, setQuery] = useState('');
 
   const recipes = (data ?? []) as Recipe[];
@@ -46,10 +48,12 @@ function RecipesPage() {
         title="Рецепты"
         description="Состав блюд, вес порции и число ингредиентов."
         actions={
-          <Link to="/recipes/new" className={buttonClass()}>
-            <IconPlus />
-            Новый рецепт
-          </Link>
+          authenticated ? (
+            <Link to="/recipes/new" className={buttonClass()}>
+              <IconPlus />
+              Новый рецепт
+            </Link>
+          ) : null
         }
       />
 
@@ -62,7 +66,7 @@ function RecipesPage() {
             query ? 'Попробуйте другое название.' : 'Добавьте первое блюдо, чтобы собирать меню.'
           }
           action={
-            query ? null : (
+            query || !authenticated ? null : (
               <Link to="/recipes/new" className={buttonClass()}>
                 Создать рецепт
               </Link>
@@ -91,11 +95,13 @@ function RecipesPage() {
                       {pluralize(ingredientCount, 'ингредиент', 'ингредиента', 'ингредиентов')}
                     </p>
                   </Link>
-                  <DeleteButton
-                    label={`Удалить рецепт ${recipe.name}`}
-                    confirmMessage={`Удалить рецепт «${recipe.name}»?`}
-                    onDelete={() => mutation.mutate({ id: recipe.id })}
-                  />
+                  {authenticated ? (
+                    <DeleteButton
+                      label={`Удалить рецепт ${recipe.name}`}
+                      confirmMessage={`Удалить рецепт «${recipe.name}»?`}
+                      onDelete={() => mutation.mutate({ id: recipe.id })}
+                    />
+                  ) : null}
                 </article>
               </li>
             );

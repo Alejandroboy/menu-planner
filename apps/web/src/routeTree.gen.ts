@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RecipesIndexRouteImport } from './routes/recipes.index'
 import { Route as MenuPlansIndexRouteImport } from './routes/menu-plans.index'
@@ -25,6 +26,11 @@ import { Route as MenuPlansMenuPlanIdUpdateRouteImport } from './routes/menu-pla
 import { Route as MenuPlansMenuPlanIdItemRouteImport } from './routes/menu-plans_.$menuPlanId.item'
 import { Route as IngredientsIngredientIdUpdateRouteImport } from './routes/ingredients_.$ingredientId.update'
 
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -105,6 +111,7 @@ const IngredientsIngredientIdUpdateRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
   '/menu-plans/$menuPlanId': typeof MenuPlansMenuPlanIdRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
   '/menu-plans/$menuPlanId': typeof MenuPlansMenuPlanIdRoute
@@ -140,6 +148,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
   '/menu-plans/$menuPlanId': typeof MenuPlansMenuPlanIdRoute
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/login'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
     | '/menu-plans/$menuPlanId'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/login'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
     | '/menu-plans/$menuPlanId'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/login'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
     | '/menu-plans/$menuPlanId'
@@ -211,6 +223,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LoginRoute: typeof LoginRoute
   IngredientsIngredientIdRoute: typeof IngredientsIngredientIdRoute
   IngredientsNewRoute: typeof IngredientsNewRoute
   MenuPlansMenuPlanIdRoute: typeof MenuPlansMenuPlanIdRoute
@@ -229,6 +242,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -339,6 +359,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LoginRoute: LoginRoute,
   IngredientsIngredientIdRoute: IngredientsIngredientIdRoute,
   IngredientsNewRoute: IngredientsNewRoute,
   MenuPlansMenuPlanIdRoute: MenuPlansMenuPlanIdRoute,

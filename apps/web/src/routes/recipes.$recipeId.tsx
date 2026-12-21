@@ -13,6 +13,7 @@ import {
   buttonClass,
 } from '@/components/ui';
 import { pluralize } from '@/lib/format';
+import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/recipes/$recipeId')({
   component: RecipePage,
@@ -21,6 +22,7 @@ export const Route = createFileRoute('/recipes/$recipeId')({
 function RecipePage() {
   const { recipeId } = Route.useParams();
   const { data, isLoading, error } = useRecipe(Number(recipeId));
+  const { authenticated } = useAuth();
 
   if (isLoading) {
     return <StatusMessage title="Загружаем рецепт…" />;
@@ -41,13 +43,15 @@ function RecipePage() {
         title={recipe.name}
         description={recipe.description || 'Описание пока не добавлено.'}
         actions={
-          <Link
-            to="/recipes/$recipeId/update"
-            params={{ recipeId }}
-            className={buttonClass({ variant: 'secondary' })}
-          >
-            Изменить рецепт
-          </Link>
+          authenticated ? (
+            <Link
+              to="/recipes/$recipeId/update"
+              params={{ recipeId }}
+              className={buttonClass({ variant: 'secondary' })}
+            >
+              Изменить рецепт
+            </Link>
+          ) : null
         }
       />
 
@@ -62,10 +66,12 @@ function RecipePage() {
 
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="font-display text-2xl">Ингредиенты</h2>
-        <Link to="/recipes/$recipeId/item" params={{ recipeId }} className={buttonClass()}>
-          <IconPlus />
-          Добавить
-        </Link>
+        {authenticated ? (
+          <Link to="/recipes/$recipeId/item" params={{ recipeId }} className={buttonClass()}>
+            <IconPlus />
+            Добавить
+          </Link>
+        ) : null}
       </div>
 
       {ingredientCount > 0 ? (
@@ -81,9 +87,11 @@ function RecipePage() {
           title="Нет ингредиентов"
           description="Добавьте продукты, чтобы рецепт участвовал в списке покупок."
           action={
-            <Link to="/recipes/$recipeId/item" params={{ recipeId }} className={buttonClass()}>
-              Добавить ингредиент
-            </Link>
+            authenticated ? (
+              <Link to="/recipes/$recipeId/item" params={{ recipeId }} className={buttonClass()}>
+                Добавить ингредиент
+              </Link>
+            ) : null
           }
         />
       )}

@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { FormRecipe } from '@/components/form-recipe';
 import { MutationType } from '@/api/types';
 import { BackLink, Card, Page, PageHeader } from '@/components/ui';
+import { RequireAuth } from '@/components/require-auth';
 
 export const Route = createFileRoute('/recipes/new')({
   component: RecipesNewPage,
@@ -9,6 +10,7 @@ export const Route = createFileRoute('/recipes/new')({
 
 function RecipesNewPage() {
   return (
+    <RequireAuth>
     <Page>
       <BackLink to="/recipes">К рецептам</BackLink>
       <PageHeader
@@ -19,5 +21,6 @@ function RecipesNewPage() {
         <FormRecipe type={MutationType.CREATE} />
       </Card>
     </Page>
+    </RequireAuth>
   );
 }

@@ -14,6 +14,7 @@ import {
   buttonClass,
 } from '@/components/ui';
 import { formatDate, pluralize } from '@/lib/format';
+import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/menu-plans/')({
   component: MenuPlansPage,
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/menu-plans/')({
 function MenuPlansPage() {
   const { data, isLoading, error } = useMenuPlans();
   const mutation = useDeleteMenuPlan();
+  const { authenticated } = useAuth();
   const [query, setQuery] = useState('');
 
   const plans = (data ?? []) as MenuPlan[];
@@ -46,10 +48,12 @@ function MenuPlansPage() {
         title="Планы меню"
         description="Соберите блюда на день и получите список покупок."
         actions={
-          <Link to="/menu-plans/new" className={buttonClass()}>
-            <IconPlus />
-            Новый план
-          </Link>
+          authenticated ? (
+            <Link to="/menu-plans/new" className={buttonClass()}>
+              <IconPlus />
+              Новый план
+            </Link>
+          ) : null
         }
       />
 
@@ -64,7 +68,7 @@ function MenuPlansPage() {
               : 'Создайте первый план и добавьте в него рецепты.'
           }
           action={
-            query ? null : (
+            query || !authenticated ? null : (
               <Link to="/menu-plans/new" className={buttonClass()}>
                 Создать план
               </Link>
@@ -90,11 +94,13 @@ function MenuPlansPage() {
                       {itemCount} {pluralize(itemCount, 'блюдо', 'блюда', 'блюд')}
                     </p>
                   </Link>
-                  <DeleteButton
-                    label={`Удалить план ${plan.name}`}
-                    confirmMessage={`Удалить план «${plan.name}»?`}
-                    onDelete={() => mutation.mutate({ id: plan.id })}
-                  />
+                  {authenticated ? (
+                    <DeleteButton
+                      label={`Удалить план ${plan.name}`}
+                      confirmMessage={`Удалить план «${plan.name}»?`}
+                      onDelete={() => mutation.mutate({ id: plan.id })}
+                    />
+                  ) : null}
                 </article>
               </li>
             );

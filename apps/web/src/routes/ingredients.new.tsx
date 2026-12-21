@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { FormIngredient } from '@/components/form-ingredient';
 import { BackLink, Card, Page, PageHeader } from '@/components/ui';
+import { RequireAuth } from '@/components/require-auth';
 
 export const Route = createFileRoute('/ingredients/new')({
   component: IngredientsNewPage,
@@ -8,6 +9,7 @@ export const Route = createFileRoute('/ingredients/new')({
 
 function IngredientsNewPage() {
   return (
+    <RequireAuth>
     <Page>
       <BackLink to="/ingredients">К ингредиентам</BackLink>
       <PageHeader title="Новый ингредиент" description="Укажите единицу и коэффициенты выхода." />
@@ -15,5 +17,6 @@ function IngredientsNewPage() {
         <FormIngredient type="create" />
       </Card>
     </Page>
+    </RequireAuth>
   );
 }

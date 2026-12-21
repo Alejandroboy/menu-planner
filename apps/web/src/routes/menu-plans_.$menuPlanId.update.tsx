@@ -3,6 +3,7 @@ import { useMenuPlan } from '@/api/use-menu-plan.hook';
 import { FormMenuPlan } from '@/components/form-menu-plan';
 import { MutationType } from '@/api/types';
 import { BackLink, Card, Page, PageHeader, StatusMessage } from '@/components/ui';
+import { RequireAuth } from '@/components/require-auth';
 
 export const Route = createFileRoute('/menu-plans_/$menuPlanId/update')({
   component: MenuPlanUpdatePage,
@@ -20,6 +21,7 @@ function MenuPlanUpdatePage() {
     return <StatusMessage title="Не удалось загрузить план" description={error.message} />;
   }
   return (
+    <RequireAuth>
     <Page>
       <BackLink to="/menu-plans/$menuPlanId" params={{ menuPlanId }}>
         К плану
@@ -34,5 +36,6 @@ function MenuPlanUpdatePage() {
         />
       </Card>
     </Page>
+    </RequireAuth>
   );
 }

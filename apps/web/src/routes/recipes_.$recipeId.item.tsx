@@ -5,6 +5,7 @@ import { useRecipeIngredient } from '@/api/use-recipe-ingredient.hook';
 import { useIngredients } from '@/api/use-ingredients.hook';
 import { useRecipe } from '@/api/use-recipe.hook';
 import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
+import { RequireAuth } from '@/components/require-auth';
 
 type ItemSearch = {
   recipeIngredientId?: number;
@@ -103,6 +104,7 @@ function RecipeItemPage() {
   }
 
   return (
+    <RequireAuth>
     <Page>
       <BackLink to="/recipes/$recipeId" params={{ recipeId }}>
         К рецепту
@@ -169,5 +171,6 @@ function RecipeItemPage() {
         </Button>
       </Card>
     </Page>
+    </RequireAuth>
   );
 }

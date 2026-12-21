@@ -43,6 +43,8 @@ services:
       PORT: 3000
       NODE_ENV: production
       CORS_ORIGIN: https://${DOMAIN}
+      AUTH_PASSWORD: ${AUTH_PASSWORD}
+      AUTH_SECRET: ${AUTH_SECRET}
       NODE_OPTIONS: --max-old-space-size=192
     depends_on:
       db:

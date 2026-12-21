@@ -4,6 +4,7 @@ import { useMenuPlanItem } from '@/api/use-menu-plan-item.hook';
 import { MealType, MutationType, Recipe } from '@/api/types';
 import { useEffect, useState } from 'react';
 import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
+import { RequireAuth } from '@/components/require-auth';
 
 export const Route = createFileRoute('/menu-plans_/$menuPlanId/item')({
   component: MenuPlanItemPage,
@@ -55,6 +56,7 @@ function MenuPlanItemPage() {
   }
 
   return (
+    <RequireAuth>
     <Page>
       <BackLink to="/menu-plans/$menuPlanId" params={{ menuPlanId }}>
         К плану
@@ -110,5 +112,6 @@ function MenuPlanItemPage() {
         </Button>
       </Card>
     </Page>
+    </RequireAuth>
   );
 }

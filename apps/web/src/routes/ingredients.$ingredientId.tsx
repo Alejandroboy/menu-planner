@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useIngredient } from '@/api/use-ingredient.hook';
 import { Ingredient } from '@/api/types';
 import { BackLink, Page, PageHeader, Stat, StatusMessage, buttonClass } from '@/components/ui';
+import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/ingredients/$ingredientId')({
   component: IngredientPage,
@@ -10,6 +11,7 @@ export const Route = createFileRoute('/ingredients/$ingredientId')({
 function IngredientPage() {
   const { ingredientId } = Route.useParams();
   const { data, isLoading, error } = useIngredient(Number(ingredientId));
+  const { authenticated } = useAuth();
 
   if (isLoading) {
     return <StatusMessage title="Загружаем ингредиент…" />;
@@ -29,13 +31,15 @@ function IngredientPage() {
         title={ingredient.name ?? 'Ингредиент'}
         description="Единица измерения и коэффициенты выхода после обработки."
         actions={
-          <Link
-            to="/ingredients/$ingredientId/update"
-            params={{ ingredientId }}
-            className={buttonClass({ variant: 'secondary' })}
-          >
-            Изменить
-          </Link>
+          authenticated ? (
+            <Link
+              to="/ingredients/$ingredientId/update"
+              params={{ ingredientId }}
+              className={buttonClass({ variant: 'secondary' })}
+            >
+              Изменить
+            </Link>
+          ) : null
         }
       />
 

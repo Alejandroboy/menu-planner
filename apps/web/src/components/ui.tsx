@@ -91,7 +91,13 @@ export function Field({
   );
 }
 
-export function StatusMessage({ title, description }: { title: string; description?: string }) {
+export function StatusMessage({
+  title,
+  description,
+}: {
+  title: string;
+  description?: string;
+}) {
   return (
     <Page>
       <Card className="max-w-lg">
