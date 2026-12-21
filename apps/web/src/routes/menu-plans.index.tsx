@@ -7,6 +7,7 @@ import { IconPlus } from '@/components/icons';
 import {
   DeleteButton,
   EmptyState,
+  InlineError,
   Page,
   PageHeader,
   SearchField,
@@ -58,6 +59,10 @@ function MenuPlansPage() {
       />
 
       <SearchField value={query} onChange={setQuery} placeholder="Найти план" />
+
+      {mutation.isError ? (
+        <InlineError>{(mutation.error as Error)?.message || 'Не удалось удалить план'}</InlineError>
+      ) : null}
 
       {filtered.length === 0 ? (
         <EmptyState

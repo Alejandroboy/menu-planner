@@ -10,6 +10,7 @@ import {
   Card,
   DeleteButton,
   EmptyState,
+  InlineError,
   Page,
   PageHeader,
   Stat,
@@ -109,27 +110,34 @@ function MenuPlanPage() {
             }
           />
         ) : (
-          <div className="mb-6 grid gap-4 lg:grid-cols-3">
-            {grouped.map(({ mealType, items }) => (
-              <MealColumn
-                key={mealType}
-                title={mealLabels[mealType]}
-                menuPlanId={menuPlanId}
-                items={items}
-                canEdit={authenticated}
-                onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
-              />
-            ))}
-            {untyped.length > 0 ? (
-              <MealColumn
-                title="Без типа"
-                menuPlanId={menuPlanId}
-                items={untyped}
-                canEdit={authenticated}
-                onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
-              />
+          <>
+            {mutation.isError ? (
+              <InlineError>
+                {(mutation.error as Error)?.message || 'Не удалось удалить блюдо из плана'}
+              </InlineError>
             ) : null}
-          </div>
+            <div className="mb-6 grid gap-4 lg:grid-cols-3">
+              {grouped.map(({ mealType, items }) => (
+                <MealColumn
+                  key={mealType}
+                  title={mealLabels[mealType]}
+                  menuPlanId={menuPlanId}
+                  items={items}
+                  canEdit={authenticated}
+                  onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
+                />
+              ))}
+              {untyped.length > 0 ? (
+                <MealColumn
+                  title="Без типа"
+                  menuPlanId={menuPlanId}
+                  items={untyped}
+                  canEdit={authenticated}
+                  onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
+                />
+              ) : null}
+            </div>
+          </>
         )}
       </div>
 

@@ -54,24 +54,31 @@ export const SmallIngredient = ({
         <div>Холодная обработка: {applyColdProcessing ? 'да' : 'нет'}</div>
       </div>
       {authenticated ? (
-        <div className="mt-3 flex gap-2">
-          <Link
-            to="/recipes/$recipeId/item"
-            params={{ recipeId: String(recipeId) }}
-            search={{ recipeIngredientId: id }}
-            className={buttonClass({ variant: 'secondary', className: 'px-3 py-1.5' })}
-          >
-            Изменить
-          </Link>
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deleteMutation.isPending}
-            className={buttonClass({ variant: 'danger', className: 'px-3 py-1.5' })}
-          >
-            Удалить
-          </button>
-        </div>
+        <>
+          <div className="mt-3 flex gap-2">
+            <Link
+              to="/recipes/$recipeId/item"
+              params={{ recipeId: String(recipeId) }}
+              search={{ recipeIngredientId: id }}
+              className={buttonClass({ variant: 'secondary', className: 'px-3 py-1.5' })}
+            >
+              Изменить
+            </Link>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleteMutation.isPending}
+              className={buttonClass({ variant: 'danger', className: 'px-3 py-1.5' })}
+            >
+              Удалить
+            </button>
+          </div>
+          {deleteMutation.isError ? (
+            <p className="mt-2 text-sm text-clay-600">
+              {(deleteMutation.error as Error)?.message || 'Не удалось удалить продукт из рецепта'}
+            </p>
+          ) : null}
+        </>
       ) : null}
     </div>
   );
