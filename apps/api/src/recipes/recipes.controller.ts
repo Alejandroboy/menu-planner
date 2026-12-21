@@ -43,14 +43,18 @@ export class RecipesController {
 
   @Patch(':id/ingredients/:recipeIngredientId')
   updateIngredient(
+    @Param('id', ParseIntPipe) id: number,
     @Param('recipeIngredientId', ParseIntPipe) recipeIngredientId: number,
     @Body() dto: UpdateRecipeIngredientDto,
   ) {
-    return this.recipesService.updateIngredient(recipeIngredientId, dto);
+    return this.recipesService.updateIngredient(id, recipeIngredientId, dto);
   }
 
   @Delete(':id/ingredients/:recipeIngredientId')
-  deleteIngredient(@Param('recipeIngredientId', ParseIntPipe) recipeIngredientId: number) {
-    return this.recipesService.deleteIngredient(recipeIngredientId);
+  deleteIngredient(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('recipeIngredientId', ParseIntPipe) recipeIngredientId: number,
+  ) {
+    return this.recipesService.deleteIngredient(id, recipeIngredientId);
   }
 }

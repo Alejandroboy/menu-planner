@@ -51,7 +51,10 @@ export class MenuPlansController {
   }
 
   @Delete(':id/item/:itemId')
-  deleteItem(@Param('itemId', ParseIntPipe) itemId: number) {
-    return this.menuPlansService.deleteMenuItem(itemId);
+  deleteItem(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('itemId', ParseIntPipe) itemId: number,
+  ) {
+    return this.menuPlansService.deleteMenuItem(id, itemId);
   }
 }

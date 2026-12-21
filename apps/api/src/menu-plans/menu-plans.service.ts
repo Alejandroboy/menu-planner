@@ -90,7 +90,14 @@ export class MenuPlansService {
     });
   }
 
-  async deleteMenuItem(id: number) {
+  async deleteMenuItem(menuPlanId: number, id: number) {
+    await this.findOne(menuPlanId);
+    const existing = await this.prismaService.menuPlanItem.findFirst({
+      where: { id, menuPlanId },
+    });
+    if (!existing) {
+      throw new NotFoundException(`Menu plan item with id ${id} not found`);
+    }
     return this.prismaService.menuPlanItem.delete({ where: { id } });
   }
 }

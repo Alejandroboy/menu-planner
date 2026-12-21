@@ -80,8 +80,11 @@ export class RecipesService {
     });
   }
 
-  async updateIngredient(id: number, dto: UpdateRecipeIngredientDto) {
-    const existing = await this.prismaService.recipeIngredient.findUnique({ where: { id } });
+  async updateIngredient(recipeId: number, id: number, dto: UpdateRecipeIngredientDto) {
+    await this.findOne(recipeId);
+    const existing = await this.prismaService.recipeIngredient.findFirst({
+      where: { id, recipeId },
+    });
     if (!existing) {
       throw new NotFoundException(`Recipe ingredient with id ${id} not found`);
     }
@@ -91,7 +94,14 @@ export class RecipesService {
     });
   }
 
-  async deleteIngredient(id: number) {
+  async deleteIngredient(recipeId: number, id: number) {
+    await this.findOne(recipeId);
+    const existing = await this.prismaService.recipeIngredient.findFirst({
+      where: { id, recipeId },
+    });
+    if (!existing) {
+      throw new NotFoundException(`Recipe ingredient with id ${id} not found`);
+    }
     return this.prismaService.recipeIngredient.delete({
       where: { id },
     });
