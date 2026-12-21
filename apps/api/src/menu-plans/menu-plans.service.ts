@@ -4,6 +4,9 @@ import { CreateMenuPlanDto } from '@/menu-plans/dto/create-menu-plan.dto';
 import { UpdateMenuPlanDto } from '@/menu-plans/dto/update-menu-plan.dto';
 import { AddMenuPlanItemDto } from '@/menu-plans/dto/add-menu-plan-item.dto';
 import { UpdateMenuPlanItemDto } from '@/menu-plans/dto/update-menu-plan-item.dto';
+import { DuplicateMenuPlanDto } from '@/menu-plans/dto/duplicate-menu-plan.dto';
+import { ScaleMenuPlanServingsDto } from '@/menu-plans/dto/scale-menu-plan-servings.dto';
+import { scaleServings } from '@/menu-plans/scale-servings';
 import { incompleteRecipeMessage } from '@/recipes/recipe-completeness';
 
 const menuPlanInclude = {
@@ -68,6 +71,51 @@ export class MenuPlansService {
     return this.prismaService.menuPlan.delete({
       where: { id },
     });
+  }
+
+  async duplicate(id: number, dto: DuplicateMenuPlanDto) {
+    const source = await this.findOne(id);
+    const factor = dto.servingsFactor ?? 1;
+    const created = await this.prismaService.$transaction(async (tx) => {
+      const plan = await tx.menuPlan.create({
+        data: {
+          name: dto.name?.trim() || source.name,
+          date: dto.date,
+        },
+      });
+
+      if (source.items.length > 0) {
+        await tx.menuPlanItem.createMany({
+          data: source.items.map((item) => ({
+            menuPlanId: plan.id,
+            recipeId: item.recipeId,
+            mealType: item.mealType,
+            servings: scaleServings(item.servings, factor),
+          })),
+        });
+      }
+
+      return plan;
+    });
+
+    return this.findOne(created.id);
+  }
+
+  async scaleServings(id: number, dto: ScaleMenuPlanServingsDto) {
+    const plan = await this.findOne(id);
+
+    if (plan.items.length > 0) {
+      await this.prismaService.$transaction(
+        plan.items.map((item) =>
+          this.prismaService.menuPlanItem.update({
+            where: { id: item.id },
+            data: { servings: scaleServings(item.servings, dto.factor) },
+          }),
+        ),
+      );
+    }
+
+    return this.findOne(id);
   }
 
   async addMenuItem(menuPlanId: number, dto: AddMenuPlanItemDto) {

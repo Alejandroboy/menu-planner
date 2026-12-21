@@ -4,6 +4,7 @@ import { SmallRecipe } from '@/components/small-recipe';
 import { MealType, MenuPlan, MenuPlanItem, MutationType } from '@/api/types';
 import { useMenuPlanItem } from '@/api/use-menu-plan-item.hook';
 import { ShoppingList } from '@/components/shopping-list';
+import { PlanCopyTools } from '@/components/plan-copy-tools';
 import { IconPlus } from '@/components/icons';
 import {
   BackLink,
@@ -92,6 +93,15 @@ function MenuPlanPage() {
             value={`${plan.items.length} ${pluralize(plan.items.length, 'позиция', 'позиции', 'позиций')}`}
           />
         </div>
+
+        {authenticated ? (
+          <PlanCopyTools
+            menuPlanId={Number(menuPlanId)}
+            planName={plan.name}
+            planDate={plan.date}
+            canScale={plan.items.length > 0}
+          />
+        ) : null}
 
         {plan.items.length === 0 ? (
           <EmptyState

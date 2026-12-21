@@ -7,6 +7,8 @@ import { CreateRecipeDto } from './recipes/dto/create-recipe.dto';
 import { CreateIngredientDto } from './ingredients/dto/create-ingredient.dto';
 import { AddMenuPlanItemDto } from './menu-plans/dto/add-menu-plan-item.dto';
 import { CreateMenuPlanDto } from './menu-plans/dto/create-menu-plan.dto';
+import { DuplicateMenuPlanDto } from './menu-plans/dto/duplicate-menu-plan.dto';
+import { ScaleMenuPlanServingsDto } from './menu-plans/dto/scale-menu-plan-servings.dto';
 import { AddRecipeIngredientDto } from './recipes/dto/add-recipe-ingredient.dto';
 import { LoginDto } from './auth/dto/login.dto';
 
@@ -117,5 +119,18 @@ describe('DTO validation', () => {
 
     assert.equal(zeroWeight.length > 0, true);
     assert.equal(valid.length, 0);
+  });
+
+  it('rejects a plan copy without a date and a non-positive servings factor', async () => {
+    const missingDate = await errorsOf(DuplicateMenuPlanDto, { name: 'Вторник' });
+    const zeroFactor = await errorsOf(ScaleMenuPlanServingsDto, { factor: 0 });
+    const validCopy = await errorsOf(DuplicateMenuPlanDto, {
+      date: '2026-12-22',
+      servingsFactor: '1.5',
+    });
+
+    assert.equal(missingDate.length > 0, true);
+    assert.equal(zeroFactor.length > 0, true);
+    assert.equal(validCopy.length, 0);
   });
 });

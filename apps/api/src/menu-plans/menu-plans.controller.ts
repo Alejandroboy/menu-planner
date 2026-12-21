@@ -5,6 +5,8 @@ import { CreateMenuPlanDto } from '@/menu-plans/dto/create-menu-plan.dto';
 import { UpdateMenuPlanDto } from '@/menu-plans/dto/update-menu-plan.dto';
 import { AddMenuPlanItemDto } from '@/menu-plans/dto/add-menu-plan-item.dto';
 import { UpdateMenuPlanItemDto } from '@/menu-plans/dto/update-menu-plan-item.dto';
+import { DuplicateMenuPlanDto } from '@/menu-plans/dto/duplicate-menu-plan.dto';
+import { ScaleMenuPlanServingsDto } from '@/menu-plans/dto/scale-menu-plan-servings.dto';
 
 @ApiTags('menu-plans')
 @Controller('menu-plans')
@@ -24,6 +26,16 @@ export class MenuPlansController {
   @Post()
   create(@Body() dto: CreateMenuPlanDto) {
     return this.menuPlansService.create(dto);
+  }
+
+  @Post(':id/duplicate')
+  duplicate(@Param('id', ParseIntPipe) id: number, @Body() dto: DuplicateMenuPlanDto) {
+    return this.menuPlansService.duplicate(id, dto);
+  }
+
+  @Patch(':id/servings')
+  scaleServings(@Param('id', ParseIntPipe) id: number, @Body() dto: ScaleMenuPlanServingsDto) {
+    return this.menuPlansService.scaleServings(id, dto);
   }
 
   @Patch(':id')

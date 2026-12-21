@@ -206,6 +206,58 @@ describe('API integration', () => {
     assert.equal((await agent.delete(`/api/ingredients/${ingredientId}`)).status, 200);
   });
 
+  it('duplicates a plan onto another date and scales servings', async () => {
+    const ingredient = await agent.post('/api/ingredients').send({
+      name: `${stamp}-лук`,
+      unitId: 2,
+      gramsPerUnit: 1000,
+      lossCold: 1,
+      lossFry: 1,
+      lossBoil: 1,
+      lossBake: 1,
+    });
+    const recipe = await agent.post('/api/recipes').send({
+      name: `${stamp}-каша`,
+      defaultServings: 2,
+    });
+    await agent.post(`/api/recipes/${recipe.body.id}/ingredients`).send({
+      ingredientId: ingredient.body.id,
+      grossWeightG: 100,
+      applyColdProcessing: false,
+      processingTypeId: 4,
+    });
+    const plan = await agent.post('/api/menu-plans').send({
+      name: `${stamp}-копия-источник`,
+      date: '2026-12-21',
+    });
+    await agent.post(`/api/menu-plans/${plan.body.id}/item`).send({
+      recipeId: recipe.body.id,
+      mealType: 'BREAKFAST',
+      servings: 2,
+    });
+
+    const copy = await agent.post(`/api/menu-plans/${plan.body.id}/duplicate`).send({
+      name: `${stamp}-копия`,
+      date: '2026-12-22',
+      servingsFactor: 2,
+    });
+    assert.equal(copy.status, 201);
+    assert.equal(copy.body.name, `${stamp}-копия`);
+    assert.equal(String(copy.body.date).slice(0, 10), '2026-12-22');
+    assert.equal(copy.body.items[0].servings, 4);
+
+    const scaled = await agent.patch(`/api/menu-plans/${plan.body.id}/servings`).send({
+      factor: 0.5,
+    });
+    assert.equal(scaled.status, 200);
+    assert.equal(scaled.body.items[0].servings, 1);
+
+    assert.equal((await agent.delete(`/api/menu-plans/${copy.body.id}`)).status, 200);
+    assert.equal((await agent.delete(`/api/menu-plans/${plan.body.id}`)).status, 200);
+    assert.equal((await agent.delete(`/api/recipes/${recipe.body.id}`)).status, 200);
+    assert.equal((await agent.delete(`/api/ingredients/${ingredient.body.id}`)).status, 200);
+  });
+
   it('returns 404 for a missing recipe and shopping plan', async () => {
     const recipe = await request(app.getHttpServer()).get('/api/recipes/999999');
     const shopping = await request(app.getHttpServer()).get('/api/shopping/999999');

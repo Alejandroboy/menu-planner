@@ -87,4 +87,49 @@ describe('MenuPlansService', () => {
       BadRequestException,
     );
   });
+
+  it('copies dishes onto a new date and scales their servings', async () => {
+    const createdItems: unknown[] = [];
+    const source = {
+      id: 4,
+      name: 'Понедельник',
+      date: new Date('2026-12-21'),
+      items: [
+        { recipeId: 7, mealType: 'LUNCH', servings: 2 },
+        { recipeId: 8, mealType: 'DINNER', servings: 1 },
+      ],
+    };
+    const service = await createService({
+      menuPlan: {
+        findUnique: async ({ where }: { where: { id: number } }) =>
+          where.id === 4 ? source : { ...source, id: 9, name: 'Вторник' },
+      },
+      $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
+        fn({
+          menuPlan: {
+            create: async ({ data }: { data: { name: string; date: Date } }) => ({
+              id: 9,
+              ...data,
+            }),
+          },
+          menuPlanItem: {
+            createMany: async ({ data }: { data: unknown[] }) => {
+              createdItems.push(...data);
+              return { count: data.length };
+            },
+          },
+        }),
+    });
+
+    await service.duplicate(4, {
+      name: 'Вторник',
+      date: new Date('2026-12-22'),
+      servingsFactor: 2,
+    });
+
+    assert.deepEqual(createdItems, [
+      { menuPlanId: 9, recipeId: 7, mealType: 'LUNCH', servings: 4 },
+      { menuPlanId: 9, recipeId: 8, mealType: 'DINNER', servings: 2 },
+    ]);
+  });
 });
