@@ -60,7 +60,7 @@ model RecipeIngredient {
   recipe              Recipe         @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   ingredientId        Int
   ingredient          Ingredient     @relation(fields: [ingredientId], references: [id])
-  grossWeightG        Int            // weight before processing (brutto)
+  grossWeightG        Int            // brutto per serving; shopping uses this as-is
   applyColdProcessing Boolean        @default(true)
   processingTypeId    Int
   processingType      ProcessingType @relation(fields: [processingTypeId], references: [id])

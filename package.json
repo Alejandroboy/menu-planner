@@ -15,6 +15,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\" --ignore-path .prettierignore",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\" --ignore-path .prettierignore",
     "typecheck": "yarn workspaces foreach -p run typecheck",
+    "test": "yarn workspace @menu-planner/api test",
     "prepare": "husky"
   },
   "devDependencies": {
