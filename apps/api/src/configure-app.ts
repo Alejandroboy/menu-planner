@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import {
   PrismaExceptionFilter,
@@ -10,6 +11,10 @@ export function configureApp(app: INestApplication, options: { swagger?: boolean
   const config = app.get(ConfigService);
   const production = config.get<string>('NODE_ENV') === 'production';
   const swagger = options.swagger ?? !production;
+
+  if (production) {
+    (app as NestExpressApplication).set('trust proxy', 1);
+  }
 
   app.setGlobalPrefix('api');
   app.useGlobalPipes(

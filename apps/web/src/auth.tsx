@@ -43,7 +43,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout: async () => {
       await logoutMutation.mutateAsync();
     },
-    loginError: loginMutation.isError ? 'Неверный пароль' : null,
+    loginError: loginMutation.isError
+      ? (loginMutation.error as Error)?.message || 'Неверный пароль'
+      : null,
     isLoggingIn: loginMutation.isPending,
   };
 

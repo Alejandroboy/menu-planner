@@ -212,4 +212,19 @@ describe('API integration', () => {
     assert.equal(recipe.status, 404);
     assert.equal(shopping.status, 404);
   });
+
+  it('locks login after five failed passwords', async () => {
+    for (let i = 0; i < 5; i += 1) {
+      const denied = await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ password: 'definitely-wrong' });
+      assert.equal(denied.status, 401);
+    }
+
+    const locked = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ password });
+    assert.equal(locked.status, 429);
+    assert.equal(locked.body.message, 'Слишком много попыток входа. Попробуйте через 15 минут.');
+  });
 });
