@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useIngredient } from '@/api/use-ingredient.hook';
+import { Ingredient } from '@/api/types';
+import { BackLink, Page, PageHeader, Stat, StatusMessage, buttonClass } from '@/components/ui';
 
 export const Route = createFileRoute('/ingredients/$ingredientId')({
   component: IngredientPage,
@@ -7,37 +9,44 @@ export const Route = createFileRoute('/ingredients/$ingredientId')({
 
 function IngredientPage() {
   const { ingredientId } = Route.useParams();
-
   const { data, isLoading, error } = useIngredient(Number(ingredientId));
 
   if (isLoading) {
-    return <p>Loading...</p>;
+    return <StatusMessage title="Загружаем ингредиент…" />;
   }
 
   if (error) {
-    return <p>Error: {error.message}</p>;
+    return <StatusMessage title="Не удалось загрузить ингредиент" description={error.message} />;
   }
 
+  const ingredient = data as Ingredient;
+
   return (
-    <div className="p-2">
-      <div className="flex justify-between items-center">
-        <div>Название: {data?.name}</div>
-        <div>
+    <Page>
+      <BackLink to="/ingredients">К ингредиентам</BackLink>
+      <PageHeader
+        eyebrow="Продукт"
+        title={ingredient.name ?? 'Ингредиент'}
+        description="Единица измерения и коэффициенты выхода после обработки."
+        actions={
           <Link
-            to={'/ingredients/$ingredientId/update'}
-            params={{ ingredientId: ingredientId }}
-            className="border rounded-md p-2"
+            to="/ingredients/$ingredientId/update"
+            params={{ ingredientId }}
+            className={buttonClass({ variant: 'secondary' })}
           >
             Изменить
           </Link>
-        </div>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Stat label="Единица" value={ingredient.unit?.name ?? '—'} />
+        <Stat label="Грамм на единицу" value={ingredient.gramsPerUnit ?? '—'} />
+        <Stat label="Холодная обработка" value={ingredient.lossCold ?? '—'} />
+        <Stat label="Жарка" value={ingredient.lossFry ?? '—'} />
+        <Stat label="Варка" value={ingredient.lossBoil ?? '—'} />
+        <Stat label="Запекание" value={ingredient.lossBake ?? '—'} />
       </div>
-      <div>Грамм на юнит: {data?.gramsPerUnit}</div>
-      <div>Потери при выпекании: {data?.lossBake}</div>
-      <div>Потери при кипячении: {data?.lossBoil}</div>
-      <div>Потери при заморозке: {data?.lossCold}</div>
-      <div>Потери при жарке: {data?.lossFry}</div>
-      <div>Юнит: {data?.unit.name}</div>
-    </div>
+    </Page>
   );
 }

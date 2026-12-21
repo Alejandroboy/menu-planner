@@ -1,11 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { FormMenuPlan } from '@/components/form-menu-plan';
 import { MutationType } from '@/api/types';
+import { BackLink, Card, Page, PageHeader } from '@/components/ui';
 
 export const Route = createFileRoute('/menu-plans/new')({
   component: MenuPlansNewPage,
 });
 
 function MenuPlansNewPage() {
-  return <FormMenuPlan type={MutationType.CREATE} />;
+  return (
+    <Page>
+      <BackLink to="/menu-plans">К планам</BackLink>
+      <PageHeader title="Новый план" description="Задайте название и дату, затем добавьте блюда." />
+      <Card className="max-w-2xl">
+        <FormMenuPlan type={MutationType.CREATE} />
+      </Card>
+    </Page>
+  );
 }

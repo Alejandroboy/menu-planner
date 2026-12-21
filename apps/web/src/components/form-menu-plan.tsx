@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useCreateOrUpdateMenuPlan } from '@/api/use-create-or-update-menu-plan.hook';
 import { MutationType } from '@/api/types';
+import { Button, Field } from '@/components/ui';
+import { toDateInputValue } from '@/lib/format';
 
 export const FormMenuPlan = ({
   type = MutationType.CREATE,
@@ -16,7 +18,7 @@ export const FormMenuPlan = ({
   const mutation = useCreateOrUpdateMenuPlan(type, menuPlanId);
   const [form, setForm] = useState({
     name: name,
-    date: date,
+    date: date ? toDateInputValue(date) : '',
   });
 
   function handleSubmit() {
@@ -26,28 +28,26 @@ export const FormMenuPlan = ({
     });
   }
   return (
-    <div className="p-4">
-      <label className="block">
-        <span className="text-sm font-medium">Название</span>
+    <div>
+      <Field label="Название">
         <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
+          className="field"
           type="text"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Дата</span>
+      </Field>
+      <Field label="Дата">
         <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
+          className="field"
           type="date"
           value={form.date}
           onChange={(e) => setForm({ ...form, date: e.target.value })}
         />
-      </label>
-      <button onClick={handleSubmit} className="rounded-md border bg-gray-50 p-3 mt-[20px]">
-        Сохранить
-      </button>
+      </Field>
+      <Button onClick={handleSubmit} className="mt-6" disabled={mutation.isPending}>
+        {mutation.isPending ? 'Сохраняем…' : 'Сохранить'}
+      </Button>
     </div>
   );
 };

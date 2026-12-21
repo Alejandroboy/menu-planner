@@ -1,7 +1,18 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useRecipe } from '@/api/use-recipe.hook';
 import { SmallIngredient } from '@/components/small-ingredient';
-import { RecipeIngredient } from '@/api/types';
+import { Recipe, RecipeIngredient } from '@/api/types';
+import { IconPlus } from '@/components/icons';
+import {
+  BackLink,
+  EmptyState,
+  Page,
+  PageHeader,
+  Stat,
+  StatusMessage,
+  buttonClass,
+} from '@/components/ui';
+import { pluralize } from '@/lib/format';
 
 export const Route = createFileRoute('/recipes/$recipeId')({
   component: RecipePage,
@@ -12,70 +23,70 @@ function RecipePage() {
   const { data, isLoading, error } = useRecipe(Number(recipeId));
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <StatusMessage title="Загружаем рецепт…" />;
   }
 
   if (error) {
-    return <div>Error: {error.message}</div>;
+    return <StatusMessage title="Не удалось загрузить рецепт" description={error.message} />;
   }
 
-  function renderIngredients() {
-    if (data.ingredients.length > 0) {
-      return (
-        <div>
-          <ul className="flex flex-wrap gap-2">
-            {data.ingredients.map((ingredient: RecipeIngredient) => (
-              <li key={ingredient.id}>
-                <SmallIngredient {...ingredient} />
-              </li>
-            ))}
-          </ul>
-          <Link
-            to={'/recipes/$recipeId/item'}
-            params={{ recipeId }}
-            className="mt-[15px] p-2 border rounded-md w-fit block"
-          >
-            Добавить
-          </Link>
-        </div>
-      );
-    }
-
-    return (
-      <div>
-        <div>Нет ингредиентов</div>
-        <Link
-          to={'/recipes/$recipeId/item'}
-          params={{ recipeId }}
-          className="mt-[15px] p-2 border rounded-md w-fit block"
-        >
-          Добавить
-        </Link>
-      </div>
-    );
-  }
+  const recipe = data as Recipe;
+  const ingredientCount = recipe.ingredients.length;
 
   return (
-    <div className="p-2">
-      <div className="flex justify-between items-center">
-        <div>Название: {data?.name}</div>
-        <div>
+    <Page>
+      <BackLink to="/recipes">К рецептам</BackLink>
+      <PageHeader
+        eyebrow="Рецепт"
+        title={recipe.name}
+        description={recipe.description || 'Описание пока не добавлено.'}
+        actions={
           <Link
-            to={'/recipes/$recipeId/update'}
+            to="/recipes/$recipeId/update"
             params={{ recipeId }}
-            className="border rounded-md p-2"
+            className={buttonClass({ variant: 'secondary' })}
           >
             Изменить
           </Link>
-        </div>
+        }
+      />
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <Stat label="Порция" value={recipe.portionWeightG ? `${recipe.portionWeightG} г` : '—'} />
+        <Stat label="Сервировка" value={`${recipe.defaultServings} порц.`} />
+        <Stat
+          label="Состав"
+          value={`${ingredientCount} ${pluralize(ingredientCount, 'продукт', 'продукта', 'продуктов')}`}
+        />
       </div>
-      <div>Название: {data.name}</div>
-      <div>Описание: {data.description}</div>
-      <div>Порция: {data.portionWeightG} гр</div>
-      <div>
-        Ингредиенты
-        {renderIngredients()}
+
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="font-display text-2xl">Ингредиенты</h2>
+        <Link to="/recipes/$recipeId/item" params={{ recipeId }} className={buttonClass()}>
+          <IconPlus />
+          Добавить
+        </Link>
       </div>
-    </div>
+
+      {ingredientCount > 0 ? (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {recipe.ingredients.map((ingredient: RecipeIngredient) => (
+            <li key={ingredient.id}>
+              <SmallIngredient {...ingredient} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          title="Нет ингредиентов"
+          description="Добавьте продукты, чтобы рецепт участвовал в списке покупок."
+          action={
+            <Link to="/recipes/$recipeId/item" params={{ recipeId }} className={buttonClass()}>
+              Добавить ингредиент
+            </Link>
+          }
+        />
+      )}
+    </Page>
   );
 }

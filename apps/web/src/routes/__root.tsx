@@ -1,30 +1,54 @@
 import * as React from 'react';
 import { Outlet, createRootRoute, Link } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
+import { cn } from '@/lib/cn';
 
 export const Route = createRootRoute({
   component: RootComponent,
 });
 
+const navItems = [
+  { to: '/', label: 'Обзор' },
+  { to: '/menu-plans', label: 'Планы' },
+  { to: '/recipes', label: 'Рецепты' },
+  { to: '/ingredients', label: 'Ингредиенты' },
+] as const;
+
 function RootComponent() {
   return (
     <React.Fragment>
-      <div className="p-2 flex gap-2">
-        <Link to="/" className="[&.active]:font-bold">
-          Home
-        </Link>
-        <Link to="/menu-plans" className="[&.active]:font-bold">
-          Планы меню
-        </Link>
-        <Link to="/ingredients" className="[&.active]:font-bold">
-          Ингредиенты
-        </Link>
-        <Link to="/recipes" className="[&.active]:font-bold">
-          Рецепты
-        </Link>
+      <div className="min-h-screen">
+        <header className="sticky top-0 z-20 border-b border-line/80 bg-cream/85 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <Link to="/" className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-forest-600 font-display text-lg text-cream">
+                М
+              </span>
+              <span>
+                <span className="block font-display text-xl leading-none">Меню</span>
+                <span className="text-xs text-muted">планировщик питания</span>
+              </span>
+            </Link>
+            <nav className="flex flex-wrap gap-1">
+              {navItems.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={cn(
+                    'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
+                    '[&.active]:bg-forest-600 [&.active]:text-cream',
+                  )}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </header>
+        <main>
+          <Outlet />
+        </main>
       </div>
-      <hr />
-      <Outlet />
       <TanStackRouterDevtools />
     </React.Fragment>
   );

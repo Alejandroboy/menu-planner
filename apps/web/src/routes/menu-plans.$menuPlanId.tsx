@@ -1,107 +1,164 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMenuPlan } from '@/api/use-menu-plan.hook';
 import { SmallRecipe } from '@/components/small-recipe';
-import { MenuPlanItem, MutationType } from '@/api/types';
+import { MealType, MenuPlan, MenuPlanItem, MutationType } from '@/api/types';
 import { useMenuPlanItem } from '@/api/use-menu-plan-item.hook';
 import { ShoppingList } from '@/components/shopping-list';
+import { IconPlus } from '@/components/icons';
+import {
+  BackLink,
+  Card,
+  DeleteButton,
+  EmptyState,
+  Page,
+  PageHeader,
+  Stat,
+  StatusMessage,
+  buttonClass,
+} from '@/components/ui';
+import { formatDate, pluralize } from '@/lib/format';
 
 export const Route = createFileRoute('/menu-plans/$menuPlanId')({
   component: MenuPlanPage,
 });
+
+const mealOrder = [MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER] as const;
+
+const mealLabels: Record<MealType, string> = {
+  [MealType.BREAKFAST]: 'Завтрак',
+  [MealType.LUNCH]: 'Обед',
+  [MealType.DINNER]: 'Ужин',
+};
 
 function MenuPlanPage() {
   const { menuPlanId } = Route.useParams();
   const { data, isLoading, error } = useMenuPlan(Number(menuPlanId));
   const mutation = useMenuPlanItem(MutationType.DELETE, Number(menuPlanId));
 
-  function handleDelete(id: number) {
-    mutation.mutate({ menuPlanItemId: id });
-  }
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <StatusMessage title="Загружаем план…" />;
   }
 
   if (error) {
-    return <div>Error: {error.message}</div>;
+    return <StatusMessage title="Не удалось загрузить план" description={error.message} />;
   }
 
-  const date = new Date(data.date);
-
-  function renderRecipes() {
-    if (data.items.length) {
-      return (
-        <div>
-          <ul className="flex flex-wrap gap-2">
-            {data.items.map((menuPlanItem: MenuPlanItem) => (
-              <li key={menuPlanItem.id} className="p-2 border rounded-md w-fit relative pr-[35px]">
-                <div>Тип: {menuPlanItem.mealType}</div>
-                <div>Количество: {menuPlanItem.servings}</div>
-                <SmallRecipe recipeId={menuPlanItem.recipeId} />
-                <div
-                  className="absolute top-[10px] right-[10px] cursor-pointer"
-                  onClick={() => handleDelete(menuPlanItem.id)}
-                >
-                  <svg
-                    className="w-[20px] h-[20px]"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <Link
-            to={'/menu-plans/$menuPlanId/item'}
-            params={{ menuPlanId }}
-            className="mt-[15px] p-2 border rounded-md w-fit block"
-          >
-            Добавить
-          </Link>
-        </div>
-      );
-    }
-    return (
-      <div>
-        <div>Нет рецептов</div>
-        <Link
-          to={'/menu-plans/$menuPlanId/item'}
-          params={{ menuPlanId }}
-          className="mt-[15px] p-2 border rounded-md w-fit block"
-        >
-          Добавить
-        </Link>
-      </div>
-    );
-  }
+  const plan = data as MenuPlan;
+  const grouped = mealOrder.map((mealType) => ({
+    mealType,
+    items: plan.items.filter((item) => item.mealType === mealType),
+  }));
+  const untyped = plan.items.filter((item) => !item.mealType);
 
   return (
-    <div className="p-2">
-      <div className="flex justify-between items-center">
-        <div>Название: {data.name}</div>
-        <Link
-          to={'/menu-plans/$menuPlanId/update'}
-          params={{ menuPlanId }}
-          className="border rounded-md p-2"
-        >
-          Изменить
-        </Link>
+    <Page>
+      <BackLink to="/menu-plans">К планам</BackLink>
+      <PageHeader
+        eyebrow="План меню"
+        title={plan.name}
+        description={formatDate(plan.date)}
+        actions={
+          <>
+            <Link
+              to="/menu-plans/$menuPlanId/update"
+              params={{ menuPlanId }}
+              className={buttonClass({ variant: 'secondary' })}
+            >
+              Изменить
+            </Link>
+            <Link
+              to="/menu-plans/$menuPlanId/item"
+              params={{ menuPlanId }}
+              className={buttonClass()}
+            >
+              <IconPlus />
+              Добавить блюдо
+            </Link>
+          </>
+        }
+      />
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-2">
+        <Stat label="Дата" value={formatDate(plan.date)} />
+        <Stat
+          label="Блюда"
+          value={`${plan.items.length} ${pluralize(plan.items.length, 'позиция', 'позиции', 'позиций')}`}
+        />
       </div>
-      <div>
-        Дата создания:&nbsp;
-        {date.toLocaleString('ru-RU', { year: 'numeric', month: 'long', day: 'numeric' })}
-      </div>
-      <div>Состав:</div>
-      {renderRecipes()}
-      <div>
-        <ShoppingList menuPlanId={Number(menuPlanId)} />
-      </div>
-    </div>
+
+      {plan.items.length === 0 ? (
+        <EmptyState
+          title="В плане пока нет блюд"
+          description="Добавьте завтрак, обед или ужин — список покупок посчитается сам."
+          action={
+            <Link
+              to="/menu-plans/$menuPlanId/item"
+              params={{ menuPlanId }}
+              className={buttonClass()}
+            >
+              Добавить блюдо
+            </Link>
+          }
+        />
+      ) : (
+        <div className="mb-6 grid gap-4 lg:grid-cols-3">
+          {grouped.map(({ mealType, items }) => (
+            <MealColumn
+              key={mealType}
+              title={mealLabels[mealType]}
+              items={items}
+              onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
+            />
+          ))}
+          {untyped.length > 0 ? (
+            <MealColumn
+              title="Без типа"
+              items={untyped}
+              onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
+            />
+          ) : null}
+        </div>
+      )}
+
+      <ShoppingList menuPlanId={Number(menuPlanId)} />
+    </Page>
+  );
+}
+
+function MealColumn({
+  title,
+  items,
+  onDelete,
+}: {
+  title: string;
+  items: MenuPlanItem[];
+  onDelete: (id: number) => void;
+}) {
+  return (
+    <Card className="h-full">
+      <h2 className="font-display text-2xl">{title}</h2>
+      {items.length === 0 ? (
+        <p className="mt-3 text-sm text-muted">Пока пусто</p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-paper/70 p-3"
+            >
+              <div>
+                <SmallRecipe recipeId={item.recipeId} />
+                <p className="mt-1 text-sm text-muted">{item.servings} порц.</p>
+              </div>
+              <DeleteButton
+                label="Удалить блюдо из плана"
+                confirmMessage="Убрать это блюдо из плана?"
+                onDelete={() => onDelete(item.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

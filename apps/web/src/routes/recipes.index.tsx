@@ -1,6 +1,19 @@
+import { useMemo, useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useRecipes } from '@/api/use-recipes.hook';
 import { useDeleteRecipe } from '@/api/use-delete-recipe.hook';
+import { Recipe } from '@/api/types';
+import { IconPlus } from '@/components/icons';
+import {
+  DeleteButton,
+  EmptyState,
+  Page,
+  PageHeader,
+  SearchField,
+  StatusMessage,
+  buttonClass,
+} from '@/components/ui';
+import { pluralize } from '@/lib/format';
 
 export const Route = createFileRoute('/recipes/')({
   component: RecipesPage,
@@ -9,60 +22,86 @@ export const Route = createFileRoute('/recipes/')({
 function RecipesPage() {
   const { data, isLoading, error } = useRecipes();
   const mutation = useDeleteRecipe();
+  const [query, setQuery] = useState('');
 
-  function handleDelete(id: number) {
-    mutation.mutate({ id });
-  }
+  const recipes = (data ?? []) as Recipe[];
+  const filtered = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    if (!normalized) return recipes;
+    return recipes.filter((recipe) => recipe.name.toLowerCase().includes(normalized));
+  }, [query, recipes]);
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <StatusMessage title="Загружаем рецепты…" />;
   }
 
   if (error) {
-    return <div>Error: {error.message}</div>;
+    return <StatusMessage title="Не удалось загрузить рецепты" description={error.message} />;
   }
-  return (
-    <div className="flex p-2">
-      <ul>
-        {data.map((recipe: { id: number; name: string }) => {
-          return (
-            <li key={recipe.id} className="p-2 mb-[10px] w-fit relative">
-              <Link
-                to={`/recipes/$recipeId`}
-                params={{ recipeId: String(recipe.id) }}
-                className="border p-2 rounded-md pr-[40px]"
-              >
-                <span>{recipe.name}</span>
-              </Link>
 
-              <div
-                className="absolute top-[10px] right-[-20px] cursor-pointer"
-                onClick={() => handleDelete(recipe.id)}
-              >
-                <svg
-                  className="w-[20px] h-[20px]"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <div>
-        <div className="mt-[15px]">
-          <Link to={`/recipes/new`} className="border block rounded-md mb-[10px] p-2">
-            Создать новый рецепт
+  return (
+    <Page>
+      <PageHeader
+        eyebrow="Каталог"
+        title="Рецепты"
+        description="Состав блюд, вес порции и число ингредиентов."
+        actions={
+          <Link to="/recipes/new" className={buttonClass()}>
+            <IconPlus />
+            Новый рецепт
           </Link>
-        </div>
-      </div>
-    </div>
+        }
+      />
+
+      <SearchField value={query} onChange={setQuery} placeholder="Найти рецепт" />
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          title={query ? 'Ничего не найдено' : 'Рецептов пока нет'}
+          description={
+            query ? 'Попробуйте другое название.' : 'Добавьте первое блюдо, чтобы собирать меню.'
+          }
+          action={
+            query ? null : (
+              <Link to="/recipes/new" className={buttonClass()}>
+                Создать рецепт
+              </Link>
+            )
+          }
+        />
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((recipe) => {
+            const ingredientCount = recipe.ingredients?.length ?? 0;
+            return (
+              <li key={recipe.id}>
+                <article className="flex h-full items-start justify-between gap-3 rounded-3xl border border-line bg-cream p-5 shadow-card">
+                  <Link
+                    to="/recipes/$recipeId"
+                    params={{ recipeId: String(recipe.id) }}
+                    className="min-w-0 flex-1"
+                  >
+                    <h2 className="truncate font-display text-2xl">{recipe.name}</h2>
+                    <p className="mt-2 text-sm text-muted">
+                      {recipe.portionWeightG
+                        ? `${recipe.portionWeightG} г порция`
+                        : 'Порция не указана'}
+                      {' · '}
+                      {ingredientCount}{' '}
+                      {pluralize(ingredientCount, 'ингредиент', 'ингредиента', 'ингредиентов')}
+                    </p>
+                  </Link>
+                  <DeleteButton
+                    label={`Удалить рецепт ${recipe.name}`}
+                    confirmMessage={`Удалить рецепт «${recipe.name}»?`}
+                    onDelete={() => mutation.mutate({ id: recipe.id })}
+                  />
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Page>
   );
 }

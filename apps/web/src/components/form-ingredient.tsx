@@ -1,4 +1,5 @@
 import { useCreateOrUpdateIngredient } from '@/api/use-create-or-update-ingredient';
+import { Button, Field } from '@/components/ui';
 import { useState } from 'react';
 
 export const FormIngredient = ({
@@ -47,91 +48,82 @@ export const FormIngredient = ({
   }
 
   return (
-    <div className="p-4">
-      <label className="block">
-        <span className="text-sm font-medium">Название</span>
+    <div>
+      <Field label="Название">
         <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
+          className="field"
           type="text"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Юнит</span>
-        <select
-          value={form.unitId}
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
-          onChange={(e) => setForm({ ...form, unitId: Number(e.target.value) })}
-        >
-          <option value="1">гр.</option>
-          <option value="2">кг.</option>
-          <option value="3">шт.</option>
-          <option value="4">л.</option>
-        </select>
-        {/*<input*/}
-        {/*  className="mt-1 w-full rounded-xl border p-3 outline-none"*/}
-        {/*  type="text"*/}
-        {/*  value={form.unitId}*/}
-        {/*  onChange={(e) => setForm({ ...form, unitId: Number(e.target.value) })}*/}
-        {/*/>*/}
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Грамм на юнит</span>
-        <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
-          type="text"
-          value={form.gramsPerUnit}
-          onChange={(e) => setForm({ ...form, gramsPerUnit: Number(e.target.value) })}
-        />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Потери при заморозке</span>
-        <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
-          type="number"
-          step="0.01"
-          min="0"
-          value={form.lossCold}
-          onChange={(e) => setForm({ ...form, lossCold: Number(e.target.value) })}
-        />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Потери при жарке</span>
-        <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
-          type="number"
-          step="0.01"
-          min="0"
-          value={form.lossFry}
-          onChange={(e) => setForm({ ...form, lossFry: Number(e.target.value) })}
-        />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Потери при кипячении</span>
-        <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
-          type="number"
-          step="0.01"
-          min="0"
-          value={form.lossBoil}
-          onChange={(e) => setForm({ ...form, lossBoil: Number(e.target.value) })}
-        />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Потери при выпекании:</span>
-        <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
-          type="number"
-          step="0.01"
-          min="0"
-          value={form.lossBake}
-          onChange={(e) => setForm({ ...form, lossBake: Number(e.target.value) })}
-        />
-      </label>
-      <button onClick={handleSubmit} className="rounded-md border bg-gray-50 p-3 mt-[20px]">
-        {type === 'create' ? 'Создать' : 'Обновить'}
-      </button>
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Единица">
+          <select
+            value={form.unitId}
+            className="field"
+            onChange={(e) => setForm({ ...form, unitId: Number(e.target.value) })}
+          >
+            <option value="1">гр.</option>
+            <option value="2">кг.</option>
+            <option value="3">шт.</option>
+            <option value="4">л.</option>
+          </select>
+        </Field>
+        <Field label="Грамм на единицу">
+          <input
+            className="field"
+            type="number"
+            value={form.gramsPerUnit}
+            onChange={(e) => setForm({ ...form, gramsPerUnit: Number(e.target.value) })}
+          />
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Выход после холодной обработки" hint="Коэффициент, например 0.84">
+          <input
+            className="field"
+            type="number"
+            step="0.01"
+            min="0"
+            value={form.lossCold}
+            onChange={(e) => setForm({ ...form, lossCold: Number(e.target.value) })}
+          />
+        </Field>
+        <Field label="Выход после жарки">
+          <input
+            className="field"
+            type="number"
+            step="0.01"
+            min="0"
+            value={form.lossFry}
+            onChange={(e) => setForm({ ...form, lossFry: Number(e.target.value) })}
+          />
+        </Field>
+        <Field label="Выход после варки">
+          <input
+            className="field"
+            type="number"
+            step="0.01"
+            min="0"
+            value={form.lossBoil}
+            onChange={(e) => setForm({ ...form, lossBoil: Number(e.target.value) })}
+          />
+        </Field>
+        <Field label="Выход после запекания">
+          <input
+            className="field"
+            type="number"
+            step="0.01"
+            min="0"
+            value={form.lossBake}
+            onChange={(e) => setForm({ ...form, lossBake: Number(e.target.value) })}
+          />
+        </Field>
+      </div>
+      <Button onClick={handleSubmit} className="mt-6" disabled={mutation.isPending}>
+        {mutation.isPending ? 'Сохраняем…' : type === 'create' ? 'Создать' : 'Обновить'}
+      </Button>
     </div>
   );
 };

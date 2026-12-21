@@ -1,5 +1,6 @@
 import { MutationType } from '@/api/types';
 import { useCreateOrUpdateRecipe } from '@/api/use-create-or-update-recipe.hook';
+import { Button, Field } from '@/components/ui';
 import { useState } from 'react';
 
 export const FormRecipe = ({
@@ -34,50 +35,47 @@ export const FormRecipe = ({
   }
 
   return (
-    <div className="p-4">
-      <label className="block">
-        <span className="text-sm font-medium">Название</span>
+    <div>
+      <Field label="Название">
         <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
+          className="field"
           type="text"
-          placeholder="Название"
+          placeholder="Например, лагман"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Описание</span>
+      </Field>
+      <Field label="Описание">
         <textarea
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
-          cols={4}
-          placeholder="Описание"
-          value={form.description}
+          className="field min-h-28"
+          placeholder="Коротко о блюде"
+          value={form.description ?? ''}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Сервировка по умолчанию</span>
-        <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
-          type="number"
-          placeholder="Количество"
-          value={form.defaultServings}
-          onChange={(e) => setForm({ ...form, defaultServings: Number(e.target.value) })}
-        />
-      </label>
-      <label className="block">
-        <span className="text-sm font-medium">Вес порции в граммах</span>
-        <input
-          className="mt-1 w-full rounded-xl border p-3 outline-none"
-          type="number"
-          placeholder="Вес в гр."
-          value={form.portionWeightG}
-          onChange={(e) => setForm({ ...form, portionWeightG: Number(e.target.value) })}
-        />
-      </label>
-      <button onClick={handleSubmit} className="rounded-md border bg-gray-50 p-3 mt-[20px]">
-        Сохранить
-      </button>
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Сервировка по умолчанию">
+          <input
+            className="field"
+            type="number"
+            placeholder="Количество"
+            value={form.defaultServings}
+            onChange={(e) => setForm({ ...form, defaultServings: Number(e.target.value) })}
+          />
+        </Field>
+        <Field label="Вес порции, г">
+          <input
+            className="field"
+            type="number"
+            placeholder="Вес в г"
+            value={form.portionWeightG}
+            onChange={(e) => setForm({ ...form, portionWeightG: Number(e.target.value) })}
+          />
+        </Field>
+      </div>
+      <Button onClick={handleSubmit} className="mt-6" disabled={mutation.isPending}>
+        {mutation.isPending ? 'Сохраняем…' : 'Сохранить'}
+      </Button>
     </div>
   );
 };

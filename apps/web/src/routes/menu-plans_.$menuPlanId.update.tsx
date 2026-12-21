@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useMenuPlan } from '@/api/use-menu-plan.hook';
 import { FormMenuPlan } from '@/components/form-menu-plan';
 import { MutationType } from '@/api/types';
+import { BackLink, Card, Page, PageHeader, StatusMessage } from '@/components/ui';
 
 export const Route = createFileRoute('/menu-plans_/$menuPlanId/update')({
   component: MenuPlanUpdatePage,
@@ -12,18 +13,26 @@ function MenuPlanUpdatePage() {
 
   const { data, isLoading, error } = useMenuPlan(Number(menuPlanId));
   if (isLoading) {
-    return <span>Loading ...</span>;
+    return <StatusMessage title="Загружаем план…" />;
   }
 
   if (error) {
-    return <span>{error.message}</span>;
+    return <StatusMessage title="Не удалось загрузить план" description={error.message} />;
   }
   return (
-    <FormMenuPlan
-      type={MutationType.UPDATE}
-      name={data.name}
-      date={data.date}
-      menuPlanId={Number(menuPlanId)}
-    />
+    <Page>
+      <BackLink to="/menu-plans/$menuPlanId" params={{ menuPlanId }}>
+        К плану
+      </BackLink>
+      <PageHeader title="Изменить план" description={data.name} />
+      <Card className="max-w-2xl">
+        <FormMenuPlan
+          type={MutationType.UPDATE}
+          name={data.name}
+          date={data.date}
+          menuPlanId={Number(menuPlanId)}
+        />
+      </Card>
+    </Page>
   );
 }

@@ -1,31 +1,56 @@
 import { useShoppingList } from '@/api/use-shopping-list.hook';
 import { ShoppingItem } from '@/api/types';
+import { Card } from '@/components/ui';
+import { formatGrams, pluralize } from '@/lib/format';
 
 export const ShoppingList = ({ menuPlanId }: { menuPlanId: number }) => {
   const { data, isLoading, error } = useShoppingList(menuPlanId);
 
   if (isLoading) {
-    return <div>Loading .......</div>;
+    return (
+      <Card>
+        <p className="text-muted">Считаем список покупок…</p>
+      </Card>
+    );
   }
 
   if (error) {
-    return <div>Нет ингредиентов для закупа</div>;
+    return (
+      <Card>
+        <h2 className="font-display text-2xl">Список покупок</h2>
+        <p className="mt-2 text-muted">Пока нечего закупать для этого плана.</p>
+      </Card>
+    );
   }
 
+  const items = (data ?? []) as ShoppingItem[];
+  const totalGrams = items.reduce((sum, item) => sum + item.grams, 0);
+
   return (
-    <div>
-      <div>Список закупок</div>
-      {data.length > 0 ? (
-        <ul>
-          {data.map((item: ShoppingItem) => (
-            <li key={item.name}>
-              <span>{item.name}</span>&nbsp;-&nbsp;<span>{item.grams}&nbsp;грамм</span>
+    <Card>
+      <div className="mb-4 flex items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl">Список покупок</h2>
+          <p className="mt-1 text-sm text-muted">
+            {items.length} {pluralize(items.length, 'позиция', 'позиции', 'позиций')}
+          </p>
+        </div>
+        {items.length > 0 ? (
+          <p className="text-sm font-semibold">{formatGrams(totalGrams)}</p>
+        ) : null}
+      </div>
+      {items.length > 0 ? (
+        <ul className="divide-y divide-line">
+          {items.map((item: ShoppingItem) => (
+            <li key={item.name} className="flex items-center justify-between gap-4 py-3">
+              <span className="font-medium">{item.name}</span>
+              <span className="text-sm text-muted">{formatGrams(item.grams)}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <div>Нет ингредиентов для закупа</div>
+        <p className="text-muted">Добавьте блюда в план, чтобы получить закупку.</p>
       )}
-    </div>
+    </Card>
   );
 };
