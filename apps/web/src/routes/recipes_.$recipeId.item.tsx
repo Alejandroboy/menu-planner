@@ -152,6 +152,8 @@ function RecipeItemPage() {
         <Field label="Масса брутто, г">
           <input
             type="number"
+            min={0}
+            step={1}
             value={form.grossWeightG}
             onChange={(e) => setForm({ ...form, grossWeightG: Number(e.target.value) })}
             className="field"

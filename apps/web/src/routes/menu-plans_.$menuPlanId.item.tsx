@@ -98,15 +98,22 @@ function MenuPlanItemPage() {
         >
           <input
             type="number"
+            min={1}
+            step={1}
             value={form.servings}
             className="field"
             onChange={(e) => setForm({ ...form, servings: Number(e.target.value) })}
           />
         </Field>
+        {mutation.isError ? (
+          <p className="mt-3 text-sm text-clay-600">
+            {(mutation.error as Error)?.message || 'Не удалось сохранить'}
+          </p>
+        ) : null}
         <Button
           onClick={handleSubmit}
           className="mt-6"
-          disabled={form.recipeId < 1 || mutation.isPending}
+          disabled={form.recipeId < 1 || form.servings < 1 || mutation.isPending}
         >
           {mutation.isPending ? 'Добавляем…' : 'Добавить'}
         </Button>

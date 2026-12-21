@@ -45,7 +45,16 @@ export const FormMenuPlan = ({
           onChange={(e) => setForm({ ...form, date: e.target.value })}
         />
       </Field>
-      <Button onClick={handleSubmit} className="mt-6" disabled={mutation.isPending}>
+      {mutation.isError ? (
+        <p className="mt-3 text-sm text-clay-600">
+          {(mutation.error as Error)?.message || 'Не удалось сохранить'}
+        </p>
+      ) : null}
+      <Button
+        onClick={handleSubmit}
+        className="mt-6"
+        disabled={!form.name.trim() || !form.date || mutation.isPending}
+      >
         {mutation.isPending ? 'Сохраняем…' : 'Сохранить'}
       </Button>
     </div>

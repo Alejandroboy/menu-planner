@@ -8,7 +8,7 @@ export const FormRecipe = ({
   recipeId,
   name = '',
   portionWeightG = 0,
-  defaultServings = 0,
+  defaultServings = 1,
   description = '',
 }: {
   type: MutationType;
@@ -22,7 +22,7 @@ export const FormRecipe = ({
   const [form, setForm] = useState({
     name,
     portionWeightG,
-    defaultServings,
+    defaultServings: defaultServings > 0 ? defaultServings : 1,
     description,
   });
   function handleSubmit() {
@@ -33,6 +33,8 @@ export const FormRecipe = ({
       description: form.description,
     });
   }
+
+  const canSave = form.name.trim().length > 0 && form.defaultServings >= 1 && form.portionWeightG >= 0;
 
   return (
     <div>
@@ -61,6 +63,8 @@ export const FormRecipe = ({
           <input
             className="field"
             type="number"
+            min={1}
+            step={1}
             placeholder="Количество"
             value={form.defaultServings}
             onChange={(e) => setForm({ ...form, defaultServings: Number(e.target.value) })}
@@ -70,13 +74,20 @@ export const FormRecipe = ({
           <input
             className="field"
             type="number"
+            min={0}
+            step={1}
             placeholder="Вес в г"
             value={form.portionWeightG}
             onChange={(e) => setForm({ ...form, portionWeightG: Number(e.target.value) })}
           />
         </Field>
       </div>
-      <Button onClick={handleSubmit} className="mt-6" disabled={mutation.isPending}>
+      {mutation.isError ? (
+        <p className="mt-3 text-sm text-clay-600">
+          {(mutation.error as Error)?.message || 'Не удалось сохранить'}
+        </p>
+      ) : null}
+      <Button onClick={handleSubmit} className="mt-6" disabled={!canSave || mutation.isPending}>
         {mutation.isPending ? 'Сохраняем…' : 'Сохранить'}
       </Button>
     </div>
