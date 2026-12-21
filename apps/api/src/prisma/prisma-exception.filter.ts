@@ -7,6 +7,8 @@ import { Response } from 'express';
 
 @Catch(PrismaClientKnownRequestError)
 export class PrismaExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(PrismaExceptionFilter.name);
+
   catch(exception: PrismaClientKnownRequestError, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -18,14 +20,19 @@ export class PrismaExceptionFilter implements ExceptionFilter {
     };
 
     const messageMap: Record<string, string> = {
-      P2003: 'Нельзя удалить запись: она используется в других данных.',
+      P2002: 'Такая запись уже есть.',
+      P2025: 'Запись не найдена.',
+      P2003: 'Нельзя сохранить запись: связанные данные отсутствуют или ещё используются.',
     };
 
     const status = statusMap[exception.code] ?? HttpStatus.INTERNAL_SERVER_ERROR;
+    if (!statusMap[exception.code]) {
+      this.logger.error(`${exception.code}: ${exception.message}`);
+    }
+
     response.status(status).json({
       statusCode: status,
-      message: messageMap[exception.code] ?? exception.message,
-      code: exception.code,
+      message: messageMap[exception.code] ?? 'Не удалось сохранить данные.',
     });
   }
 }
@@ -40,7 +47,7 @@ export class PrismaValidationExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     response.status(HttpStatus.BAD_REQUEST).json({
       statusCode: HttpStatus.BAD_REQUEST,
-      message: exception.message,
+      message: 'Некорректные данные запроса.',
     });
   }
 }

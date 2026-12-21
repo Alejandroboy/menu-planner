@@ -87,6 +87,24 @@ describe('API integration', () => {
     assert.equal(otherRecipe.status, 201);
     const otherRecipeId = otherRecipe.body.id as number;
 
+    const missingRecipe = await agent.post('/api/recipes/999999/ingredients').send({
+      ingredientId,
+      grossWeightG: 150,
+      applyColdProcessing: false,
+      processingTypeId: 4,
+    });
+    assert.equal(missingRecipe.status, 404);
+    assert.equal(String(missingRecipe.body.message).toLowerCase().includes('prisma'), false);
+    assert.equal(String(missingRecipe.body.message).includes('recipe_ingredients'), false);
+
+    const missingIngredient = await agent.post(`/api/recipes/${recipeId}/ingredients`).send({
+      ingredientId: 999999,
+      grossWeightG: 150,
+      applyColdProcessing: false,
+      processingTypeId: 4,
+    });
+    assert.equal(missingIngredient.status, 404);
+
     const zeroWeight = await agent.post(`/api/recipes/${recipeId}/ingredients`).send({
       ingredientId,
       grossWeightG: 0,
