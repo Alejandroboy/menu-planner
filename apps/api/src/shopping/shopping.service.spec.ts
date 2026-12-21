@@ -1,0 +1,63 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { NotFoundException } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../prisma/prisma.service';
+import { ShoppingService } from './shopping.service';
+
+async function createService(prisma: unknown) {
+  const moduleRef = await Test.createTestingModule({
+    providers: [ShoppingService, { provide: PrismaService, useValue: prisma }],
+  }).compile();
+  return moduleRef.get(ShoppingService);
+}
+
+describe('ShoppingService', () => {
+  it('throws when the menu plan does not exist', async () => {
+    const service = await createService({
+      menuPlan: { findUnique: async () => null },
+    });
+
+    await assert.rejects(() => service.getShoppingList(12), NotFoundException);
+  });
+
+  it('maps plan dishes into shopping quantities', async () => {
+    const service = await createService({
+      menuPlan: {
+        findUnique: async () => ({
+          id: 12,
+          items: [
+            {
+              servings: 20,
+              recipe: {
+                ingredients: [
+                  {
+                    ingredientId: 6,
+                    grossWeightG: 187,
+                    ingredient: {
+                      name: 'Капуста белокачанная',
+                      gramsPerUnit: 1000,
+                      unit: { name: 'кг.' },
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      },
+    });
+
+    const lines = await service.getShoppingList(12);
+    assert.deepEqual(lines, [
+      {
+        name: 'Капуста белокачанная',
+        grams: 3740,
+        quantity: 3.74,
+        gramsPerUnit: 1000,
+        unit: 'кг.',
+      },
+    ]);
+  });
+});

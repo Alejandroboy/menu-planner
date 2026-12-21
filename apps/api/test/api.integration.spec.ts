@@ -1,0 +1,180 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { after, before, describe, it } from 'node:test';
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { createTestApp } from './create-app';
+import { requireAuthPassword } from './load-env';
+
+const stamp = `apitest-${Date.now()}`;
+
+describe('API integration', () => {
+  let app: INestApplication;
+  let password: string;
+  let agent: ReturnType<typeof request.agent>;
+
+  before(async () => {
+    password = requireAuthPassword();
+    app = await createTestApp();
+    agent = request.agent(app.getHttpServer());
+  });
+
+  after(async () => {
+    await app.close();
+  });
+
+  it('keeps reads public and rejects anonymous writes', async () => {
+    const recipes = await request(app.getHttpServer()).get('/api/recipes');
+    assert.equal(recipes.status, 200);
+    assert.equal(Array.isArray(recipes.body), true);
+
+    const created = await request(app.getHttpServer())
+      .post('/api/recipes')
+      .send({ name: `${stamp}-blocked`, defaultServings: 1 });
+    assert.equal(created.status, 401);
+  });
+
+  it('rejects a wrong password and accepts the configured one', async () => {
+    const denied = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ password: 'definitely-wrong' });
+    assert.equal(denied.status, 401);
+
+    const login = await agent.post('/api/auth/login').send({ password });
+    assert.equal(login.status, 201);
+    assert.equal(login.body.authenticated, true);
+
+    const session = await agent.get('/api/auth/session');
+    assert.equal(session.body.authenticated, true);
+  });
+
+  it('validates recipe payload and servings', async () => {
+    const blank = await agent.post('/api/recipes').send({ name: '   ', defaultServings: 2 });
+    const zero = await agent
+      .post('/api/recipes')
+      .send({ name: `${stamp}-zero`, defaultServings: 0 });
+
+    assert.equal(blank.status, 400);
+    assert.equal(zero.status, 400);
+  });
+
+  it('covers recipe CRUD, nested ingredient ownership, shopping and in-use delete', async () => {
+    const ingredient = await agent.post('/api/ingredients').send({
+      name: `${stamp}-морковь`,
+      unitId: 2,
+      gramsPerUnit: 1000,
+      lossCold: 1,
+      lossFry: 1,
+      lossBoil: 1,
+      lossBake: 1,
+    });
+    assert.equal(ingredient.status, 201);
+    const ingredientId = ingredient.body.id as number;
+
+    const recipe = await agent.post('/api/recipes').send({
+      name: `${stamp}-суп`,
+      defaultServings: 2,
+      portionWeightG: 300,
+      description: 'integration',
+    });
+    assert.equal(recipe.status, 201);
+    const recipeId = recipe.body.id as number;
+
+    const otherRecipe = await agent.post('/api/recipes').send({
+      name: `${stamp}-другой`,
+      defaultServings: 1,
+    });
+    assert.equal(otherRecipe.status, 201);
+    const otherRecipeId = otherRecipe.body.id as number;
+
+    const row = await agent.post(`/api/recipes/${recipeId}/ingredients`).send({
+      ingredientId,
+      grossWeightG: 150,
+      applyColdProcessing: false,
+      processingTypeId: 4,
+    });
+    assert.equal(row.status, 201);
+    const recipeIngredientId = row.body.id as number;
+
+    const nestedPatch = await agent
+      .patch(`/api/recipes/${otherRecipeId}/ingredients/${recipeIngredientId}`)
+      .send({ grossWeightG: 10 });
+    const nestedDelete = await agent.delete(
+      `/api/recipes/${otherRecipeId}/ingredients/${recipeIngredientId}`,
+    );
+    assert.equal(nestedPatch.status, 404);
+    assert.equal(nestedDelete.status, 404);
+
+    const recipeDetail = await request(app.getHttpServer()).get(`/api/recipes/${recipeId}`);
+    assert.equal(recipeDetail.status, 200);
+    assert.equal(recipeDetail.body.ingredients[0].ingredient.name, `${stamp}-морковь`);
+
+    const plan = await agent.post('/api/menu-plans').send({
+      name: `${stamp}-план`,
+      date: '2026-12-21',
+    });
+    assert.equal(plan.status, 201);
+    const planId = plan.body.id as number;
+
+    const otherPlan = await agent.post('/api/menu-plans').send({
+      name: `${stamp}-другой-план`,
+      date: '2026-12-22',
+    });
+    assert.equal(otherPlan.status, 201);
+    const otherPlanId = otherPlan.body.id as number;
+
+    const badMeal = await agent.post(`/api/menu-plans/${planId}/item`).send({
+      recipeId,
+      mealType: 'BRUNCH',
+      servings: 2,
+    });
+    assert.equal(badMeal.status, 400);
+
+    const item = await agent.post(`/api/menu-plans/${planId}/item`).send({
+      recipeId,
+      mealType: 'LUNCH',
+      servings: 2,
+    });
+    assert.equal(item.status, 201);
+    const itemId = item.body.id as number;
+
+    const foreignDelete = await agent.delete(`/api/menu-plans/${otherPlanId}/item/${itemId}`);
+    assert.equal(foreignDelete.status, 404);
+
+    const updatedItem = await agent.patch(`/api/menu-plans/${planId}/item/${itemId}`).send({
+      servings: 4,
+    });
+    assert.equal(updatedItem.status, 200);
+    assert.equal(updatedItem.body.servings, 4);
+
+    const planDetail = await request(app.getHttpServer()).get(`/api/menu-plans/${planId}`);
+    assert.equal(planDetail.body.items[0].recipe.name, `${stamp}-суп`);
+
+    const shopping = await request(app.getHttpServer()).get(`/api/shopping/${planId}`);
+    assert.equal(shopping.status, 200);
+    assert.equal(shopping.body[0].name, `${stamp}-морковь`);
+    assert.equal(shopping.body[0].grams, 600);
+    assert.equal(shopping.body[0].quantity, 0.6);
+
+    const ingredientInUse = await agent.delete(`/api/ingredients/${ingredientId}`);
+    assert.equal(ingredientInUse.status, 409);
+    assert.match(String(ingredientInUse.body.message), /используется/);
+
+    const recipeInUse = await agent.delete(`/api/recipes/${recipeId}`);
+    assert.equal(recipeInUse.status, 409);
+    assert.match(String(recipeInUse.body.message), /используется/);
+
+    assert.equal((await agent.delete(`/api/menu-plans/${planId}`)).status, 200);
+    assert.equal((await agent.delete(`/api/menu-plans/${otherPlanId}`)).status, 200);
+    assert.equal((await agent.delete(`/api/recipes/${recipeId}`)).status, 200);
+    assert.equal((await agent.delete(`/api/recipes/${otherRecipeId}`)).status, 200);
+    assert.equal((await agent.delete(`/api/ingredients/${ingredientId}`)).status, 200);
+  });
+
+  it('returns 404 for a missing recipe and shopping plan', async () => {
+    const recipe = await request(app.getHttpServer()).get('/api/recipes/999999');
+    const shopping = await request(app.getHttpServer()).get('/api/shopping/999999');
+    assert.equal(recipe.status, 404);
+    assert.equal(shopping.status, 404);
+  });
+});

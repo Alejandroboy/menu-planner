@@ -57,4 +57,11 @@ yarn dev          # api + web одновременно
 yarn lint:fix     # автофикс ESLint
 yarn format       # prettier по всему репо
 yarn typecheck    # проверка типов
+yarn test         # unit-тесты api и web
+yarn test:api     # API-интеграция с локальной БД
+yarn test:smoke   # смок по уже запущенным localhost:3000 и :5173
+yarn test:e2e     # Playwright e2e
+yarn test:all     # unit + API + смок + e2e
 ```
+
+Смок и e2e рассчитаны на локальный стек (`docker compose up -d` и `yarn dev`). Пароль берётся из `apps/api/.env`. Pre-push гоняет `typecheck` и unit-тесты.

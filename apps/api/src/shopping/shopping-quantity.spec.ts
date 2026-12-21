@@ -130,4 +130,54 @@ describe('calculateShoppingList', () => {
     assert.equal(lines.find((line) => line.name === 'Молоко')?.quantity, 500 / 1029);
     assert.equal(lines.find((line) => line.name === 'Томат паста')?.quantity, 320);
   });
+
+  it('returns an empty list when the plan has no dishes', () => {
+    assert.deepEqual(calculateShoppingList([]), []);
+  });
+
+  it('falls back to grams when gramsPerUnit is missing or zero', () => {
+    const lines = calculateShoppingList([
+      {
+        servings: 2,
+        ingredients: [
+          {
+            ingredientId: 3,
+            grossWeightG: 15,
+            gramsPerUnit: 0,
+            name: 'Соль',
+            unit: 'гр.',
+          },
+        ],
+      },
+    ]);
+
+    assert.deepEqual(lines, [
+      {
+        name: 'Соль',
+        grams: 30,
+        quantity: 30,
+        gramsPerUnit: 1,
+        unit: 'гр.',
+      },
+    ]);
+  });
+
+  it('rounds total grams to the nearest integer', () => {
+    const lines = calculateShoppingList([
+      {
+        servings: 1,
+        ingredients: [
+          {
+            ingredientId: 4,
+            grossWeightG: 10.4,
+            gramsPerUnit: 1,
+            name: 'Перец',
+            unit: 'гр.',
+          },
+        ],
+      },
+    ]);
+
+    assert.equal(lines[0]?.grams, 10);
+  });
 });

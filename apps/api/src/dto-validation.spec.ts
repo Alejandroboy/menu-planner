@@ -1,0 +1,105 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { CreateRecipeDto } from './recipes/dto/create-recipe.dto';
+import { CreateIngredientDto } from './ingredients/dto/create-ingredient.dto';
+import { AddMenuPlanItemDto } from './menu-plans/dto/add-menu-plan-item.dto';
+import { CreateMenuPlanDto } from './menu-plans/dto/create-menu-plan.dto';
+import { AddRecipeIngredientDto } from './recipes/dto/add-recipe-ingredient.dto';
+import { LoginDto } from './auth/dto/login.dto';
+
+async function errorsOf<T extends object>(cls: new () => T, plain: object) {
+  return validate(plainToInstance(cls, plain));
+}
+
+describe('DTO validation', () => {
+  it('rejects a blank recipe name and servings below 1', async () => {
+    const blankName = await errorsOf(CreateRecipeDto, {
+      name: '   ',
+      defaultServings: 2,
+    });
+    const zeroServings = await errorsOf(CreateRecipeDto, {
+      name: 'Азу',
+      defaultServings: 0,
+    });
+
+    assert.equal(blankName.length > 0, true);
+    assert.equal(zeroServings.length > 0, true);
+  });
+
+  it('trims a recipe name and accepts valid servings', async () => {
+    const dto = plainToInstance(CreateRecipeDto, {
+      name: '  Азу  ',
+      defaultServings: '4',
+      portionWeightG: '250',
+    });
+    const errors = await validate(dto);
+
+    assert.equal(errors.length, 0);
+    assert.equal(dto.name, 'Азу');
+    assert.equal(dto.defaultServings, 4);
+    assert.equal(dto.portionWeightG, 250);
+  });
+
+  it('rejects an ingredient with an empty name or negative grams', async () => {
+    const blankName = await errorsOf(CreateIngredientDto, {
+      name: '',
+      unitId: 1,
+      gramsPerUnit: 1,
+      lossCold: 1,
+      lossFry: 1,
+      lossBoil: 1,
+      lossBake: 1,
+    });
+    const negativeGrams = await errorsOf(CreateIngredientDto, {
+      name: 'Соль',
+      unitId: 1,
+      gramsPerUnit: -1,
+      lossCold: 1,
+      lossFry: 1,
+      lossBoil: 1,
+      lossBake: 1,
+    });
+
+    assert.equal(blankName.length > 0, true);
+    assert.equal(negativeGrams.length > 0, true);
+  });
+
+  it('rejects a plan dish with an unknown meal type or zero servings', async () => {
+    const badMeal = await errorsOf(AddMenuPlanItemDto, {
+      recipeId: 1,
+      mealType: 'BRUNCH',
+      servings: 2,
+    });
+    const zeroServings = await errorsOf(AddMenuPlanItemDto, {
+      recipeId: 1,
+      mealType: 'LUNCH',
+      servings: 0,
+    });
+    const valid = await errorsOf(AddMenuPlanItemDto, {
+      recipeId: '7',
+      mealType: 'DINNER',
+      servings: '3',
+    });
+
+    assert.equal(badMeal.length > 0, true);
+    assert.equal(zeroServings.length > 0, true);
+    assert.equal(valid.length, 0);
+  });
+
+  it('rejects a menu plan without a date and a recipe row without an ingredient', async () => {
+    const plan = await errorsOf(CreateMenuPlanDto, { name: 'Понедельник' });
+    const row = await errorsOf(AddRecipeIngredientDto, {
+      ingredientId: 0,
+      grossWeightG: 10,
+      processingTypeId: 4,
+    });
+    const login = await errorsOf(LoginDto, { password: '' });
+
+    assert.equal(plan.length > 0, true);
+    assert.equal(row.length > 0, true);
+    assert.equal(login.length > 0, true);
+  });
+});
