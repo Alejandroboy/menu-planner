@@ -33,6 +33,8 @@ test('creates a dish, plans it, shops for it and blocks in-use deletes', async (
   await page.getByLabel('Масса брутто, г').fill('150');
   await page.getByRole('button', { name: 'Добавить' }).click();
   await expect(page.getByRole('link', { name: ingredientName })).toBeVisible();
+  await expect(page.getByText('300 г брутто')).toBeVisible();
+  await page.getByRole('spinbutton', { name: /Порций/ }).fill('1');
   await expect(page.getByText('150 г брутто')).toBeVisible();
 
   await page.goto('/menu-plans/new');
