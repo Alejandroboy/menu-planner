@@ -60,4 +60,44 @@ describe('ShoppingService', () => {
       },
     ]);
   });
+
+  it('sums the same product across several plans', async () => {
+    const cabbagePlan = (id: number, servings: number) => ({
+      id,
+      items: [
+        {
+          servings,
+          recipe: {
+            ingredients: [
+              {
+                ingredientId: 6,
+                grossWeightG: 100,
+                ingredient: {
+                  name: 'Капуста белокачанная',
+                  gramsPerUnit: 1000,
+                  unit: { name: 'кг.' },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const service = await createService({
+      menuPlan: {
+        findMany: async () => [cabbagePlan(1, 2), cabbagePlan(2, 3)],
+      },
+    });
+
+    const lines = await service.getCombinedShoppingList({ planIds: '1,2' });
+    assert.deepEqual(lines, [
+      {
+        name: 'Капуста белокачанная',
+        grams: 500,
+        quantity: 0.5,
+        gramsPerUnit: 1000,
+        unit: 'кг.',
+      },
+    ]);
+  });
 });

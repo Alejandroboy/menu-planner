@@ -11,16 +11,26 @@ import {
 
 export const ShoppingList = ({
   menuPlanId,
+  items: providedItems,
+  isLoading: providedLoading,
+  error: providedError,
   planName,
   planDate,
   incompleteRecipes = [],
+  emptyHint = 'Добавьте блюда в план, чтобы получить закупку.',
 }: {
-  menuPlanId: number;
+  menuPlanId?: number;
+  items?: ShoppingItem[];
+  isLoading?: boolean;
+  error?: Error | null;
   planName?: string;
   planDate?: string;
   incompleteRecipes?: string[];
+  emptyHint?: string;
 }) => {
-  const { data, isLoading, error } = useShoppingList(menuPlanId);
+  const query = useShoppingList(providedItems ? undefined : menuPlanId);
+  const isLoading = providedItems ? Boolean(providedLoading) : query.isLoading;
+  const error = providedItems ? providedError : query.error;
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
 
   if (isLoading) {
@@ -40,7 +50,7 @@ export const ShoppingList = ({
     );
   }
 
-  const items = (data ?? []) as ShoppingItem[];
+  const items = (providedItems ?? query.data ?? []) as ShoppingItem[];
   const totalGrams = items.reduce((sum, item) => sum + item.grams, 0);
   const listText = formatShoppingListText({
     planName,
@@ -111,7 +121,7 @@ export const ShoppingList = ({
           ))}
         </ul>
       ) : (
-        <p className="text-muted">Добавьте блюда в план, чтобы получить закупку.</p>
+        <p className="text-muted">{emptyHint}</p>
       )}
     </Card>
   );

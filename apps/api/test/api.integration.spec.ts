@@ -252,6 +252,22 @@ describe('API integration', () => {
     assert.equal(scaled.status, 200);
     assert.equal(scaled.body.items[0].servings, 1);
 
+    const combined = await request(app.getHttpServer()).get(
+      `/api/shopping?planIds=${plan.body.id},${copy.body.id}`,
+    );
+    assert.equal(combined.status, 200);
+    assert.equal(combined.body[0].name, `${stamp}-лук`);
+    assert.equal(combined.body[0].grams, 500);
+
+    const week = await request(app.getHttpServer()).get(
+      '/api/shopping?from=2026-12-21&to=2026-12-27',
+    );
+    assert.equal(week.status, 200);
+    assert.equal(
+      week.body.some((line: { name: string; grams: number }) => line.name === `${stamp}-лук`),
+      true,
+    );
+
     assert.equal((await agent.delete(`/api/menu-plans/${copy.body.id}`)).status, 200);
     assert.equal((await agent.delete(`/api/menu-plans/${plan.body.id}`)).status, 200);
     assert.equal((await agent.delete(`/api/recipes/${recipe.body.id}`)).status, 200);
@@ -261,8 +277,10 @@ describe('API integration', () => {
   it('returns 404 for a missing recipe and shopping plan', async () => {
     const recipe = await request(app.getHttpServer()).get('/api/recipes/999999');
     const shopping = await request(app.getHttpServer()).get('/api/shopping/999999');
+    const combinedMissing = await request(app.getHttpServer()).get('/api/shopping');
     assert.equal(recipe.status, 404);
     assert.equal(shopping.status, 404);
+    assert.equal(combinedMissing.status, 400);
   });
 
   it('locks login after five failed passwords', async () => {

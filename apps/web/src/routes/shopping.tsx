@@ -1,0 +1,179 @@
+import { useMemo, useState } from 'react';
+import { createFileRoute } from '@tanstack/react-router';
+import { useMenuPlans } from '@/api/use-menu-plans.hook';
+import { useCombinedShoppingList } from '@/api/use-combined-shopping-list.hook';
+import { MenuPlan, ShoppingItem } from '@/api/types';
+import { ShoppingList } from '@/components/shopping-list';
+import { Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
+import { formatDate, pluralize, toDateInputValue } from '@/lib/format';
+import { incompletePlanRecipes } from '@/lib/recipe-completeness';
+import { weekRange } from '@/lib/week-range';
+
+export const Route = createFileRoute('/shopping')({
+  component: ShoppingPage,
+});
+
+function todayInputValue() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function ShoppingPage() {
+  const plansQuery = useMenuPlans();
+  const [mode, setMode] = useState<'plans' | 'week'>('week');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [weekDate, setWeekDate] = useState(todayInputValue());
+  const range = weekRange(weekDate);
+
+  const plans = (plansQuery.data ?? []) as MenuPlan[];
+  const weekPlans = useMemo(
+    () =>
+      plans.filter((plan) => {
+        const date = toDateInputValue(plan.date);
+        return date >= range.from && date <= range.to;
+      }),
+    [plans, range.from, range.to],
+  );
+  const selectedPlans =
+    mode === 'week' ? weekPlans : plans.filter((plan) => selectedIds.includes(plan.id));
+
+  const shopping = useCombinedShoppingList(
+    mode === 'week' ? { from: range.from, to: range.to } : { planIds: selectedIds },
+  );
+
+  if (plansQuery.isLoading) {
+    return <StatusMessage title="Загружаем планы…" />;
+  }
+
+  if (plansQuery.error) {
+    return (
+      <StatusMessage title="Не удалось загрузить планы" description={plansQuery.error.message} />
+    );
+  }
+
+  const incompleteRecipes = incompletePlanRecipes(
+    selectedPlans.flatMap((plan) => plan.items.map((item) => item.recipe)),
+  );
+
+  function togglePlan(id: number) {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((planId) => planId !== id) : [...current, id],
+    );
+  }
+
+  return (
+    <Page>
+      <div className="print:hidden">
+        <PageHeader
+          eyebrow="Закупка"
+          title="Сводный список покупок"
+          description="Соберите продукты за неделю или отметьте несколько планов."
+        />
+
+        <div className="mb-6 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant={mode === 'week' ? 'primary' : 'secondary'}
+            onClick={() => setMode('week')}
+          >
+            Неделя
+          </Button>
+          <Button
+            type="button"
+            variant={mode === 'plans' ? 'primary' : 'secondary'}
+            onClick={() => setMode('plans')}
+          >
+            Несколько планов
+          </Button>
+        </div>
+
+        {mode === 'week' ? (
+          <Card className="mb-6 max-w-xl">
+            <Field label="Любая дата недели">
+              <input
+                className="field"
+                type="date"
+                value={weekDate}
+                onChange={(event) => setWeekDate(event.target.value)}
+              />
+            </Field>
+            <p className="mt-3 text-sm text-muted">
+              {formatDate(`${range.from}T12:00:00.000Z`)} —{' '}
+              {formatDate(`${range.to}T12:00:00.000Z`)}
+              {' · '}
+              {weekPlans.length} {pluralize(weekPlans.length, 'план', 'плана', 'планов')}
+            </p>
+            {weekPlans.length > 0 ? (
+              <ul className="mt-3 space-y-1 text-sm">
+                {weekPlans.map((plan) => (
+                  <li key={plan.id}>
+                    {plan.name} · {formatDate(plan.date)}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-muted">На этой неделе планов нет.</p>
+            )}
+          </Card>
+        ) : (
+          <Card className="mb-6">
+            {plans.length === 0 ? (
+              <p className="text-muted">Планов пока нет.</p>
+            ) : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {plans.map((plan) => (
+                  <li key={plan.id}>
+                    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-paper/70 px-4 py-3">
+                      <input
+                        className="mt-1"
+                        type="checkbox"
+                        checked={selectedIds.includes(plan.id)}
+                        onChange={() => togglePlan(plan.id)}
+                      />
+                      <span>
+                        <span className="block font-semibold">{plan.name}</span>
+                        <span className="text-sm text-muted">{formatDate(plan.date)}</span>
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
+      </div>
+
+      {mode === 'plans' && selectedIds.length === 0 ? (
+        <Card>
+          <h2 className="font-display text-2xl">Список покупок</h2>
+          <p className="mt-2 text-muted">Отметьте планы, чтобы сложить их закупку.</p>
+        </Card>
+      ) : (
+        <ShoppingList
+          items={(shopping.data ?? []) as ShoppingItem[]}
+          isLoading={shopping.isLoading}
+          error={shopping.error}
+          planName={
+            mode === 'week'
+              ? `Закупка на неделю`
+              : `Закупка по ${selectedPlans.length} ${pluralize(selectedPlans.length, 'плану', 'планам', 'планам')}`
+          }
+          planDate={
+            mode === 'week'
+              ? `${formatDate(`${range.from}T12:00:00.000Z`)} — ${formatDate(`${range.to}T12:00:00.000Z`)}`
+              : selectedPlans.map((plan) => plan.name).join(', ')
+          }
+          incompleteRecipes={incompleteRecipes}
+          emptyHint={
+            mode === 'week'
+              ? 'На этой неделе нет блюд для закупки.'
+              : 'В выбранных планах пока нет блюд.'
+          }
+        />
+      )}
+    </Page>
+  );
+}

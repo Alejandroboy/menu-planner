@@ -12,6 +12,7 @@ export const Route = createRootRoute({
 const navItems = [
   { to: '/', label: 'Обзор' },
   { to: '/menu-plans', label: 'Планы' },
+  { to: '/shopping', label: 'Закупка' },
   { to: '/recipes', label: 'Рецепты' },
   { to: '/ingredients', label: 'Ингредиенты' },
 ] as const;
