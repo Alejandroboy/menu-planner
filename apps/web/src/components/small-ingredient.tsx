@@ -5,6 +5,7 @@ import { useRecipeIngredient } from '@/api/use-recipe-ingredient.hook';
 import { buttonClass } from '@/components/ui';
 import { formatRecipeGrams } from '@/lib/format';
 import { recipeRowWeights } from '@/lib/recipe-yield';
+import { scaleGrossWeight } from '@/lib/recipe-scale';
 import { useAuth } from '@/auth';
 
 export const SmallIngredient = ({
@@ -15,12 +16,14 @@ export const SmallIngredient = ({
   applyColdProcessing,
   grossWeightG,
   processingTypeId,
-}: RecipeIngredient) => {
+  servings = 1,
+}: RecipeIngredient & { servings?: number }) => {
   const deleteMutation = useRecipeIngredient(MutationType.DELETE, recipeId);
   const { authenticated } = useAuth();
   const name = ingredient?.name ?? `Ингредиент ${ingredientId}`;
+  const scaledGrossWeightG = scaleGrossWeight(grossWeightG, servings);
   const weights = recipeRowWeights({
-    grossWeightG,
+    grossWeightG: scaledGrossWeightG,
     applyColdProcessing,
     processingTypeId,
     ingredient,
@@ -42,7 +45,7 @@ export const SmallIngredient = ({
       </Link>
       <div className="mt-2 grid gap-1 text-sm text-muted">
         <div className={grossWeightG >= 1 ? undefined : 'font-semibold text-clay-600'}>
-          {grossWeightG >= 1 ? `${grossWeightG} г брутто` : 'Вес брутто не указан'}
+          {grossWeightG >= 1 ? `${scaledGrossWeightG} г брутто` : 'Вес брутто не указан'}
         </div>
         {grossWeightG >= 1 ? (
           <>
