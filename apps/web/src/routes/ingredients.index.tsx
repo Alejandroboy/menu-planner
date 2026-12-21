@@ -7,6 +7,7 @@ import { IconPlus } from '@/components/icons';
 import {
   DeleteButton,
   EmptyState,
+  InlineError,
   Page,
   PageHeader,
   SearchField,
@@ -60,6 +61,12 @@ function IngredientsPage() {
 
       <SearchField value={query} onChange={setQuery} placeholder="Найти продукт" />
 
+      {mutation.isError ? (
+        <InlineError>
+          {(mutation.error as Error)?.message || 'Не удалось удалить ингредиент'}
+        </InlineError>
+      ) : null}
+
       {filtered.length === 0 ? (
         <EmptyState
           title={query ? 'Ничего не найдено' : 'Ингредиентов пока нет'}
@@ -95,6 +102,7 @@ function IngredientsPage() {
                     label={`Удалить ингредиент ${ingredient.name}`}
                     confirmMessage={`Удалить ингредиент «${ingredient.name}»?`}
                     onDelete={() => mutation.mutate({ id: ingredient.id })}
+                    disabled={mutation.isPending}
                   />
                 ) : null}
               </article>

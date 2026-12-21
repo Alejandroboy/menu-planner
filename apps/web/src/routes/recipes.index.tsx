@@ -7,6 +7,7 @@ import { IconPlus } from '@/components/icons';
 import {
   DeleteButton,
   EmptyState,
+  InlineError,
   Page,
   PageHeader,
   SearchField,
@@ -59,6 +60,12 @@ function RecipesPage() {
 
       <SearchField value={query} onChange={setQuery} placeholder="Найти рецепт" />
 
+      {mutation.isError ? (
+        <InlineError>
+          {(mutation.error as Error)?.message || 'Не удалось удалить рецепт'}
+        </InlineError>
+      ) : null}
+
       {filtered.length === 0 ? (
         <EmptyState
           title={query ? 'Ничего не найдено' : 'Рецептов пока нет'}
@@ -100,6 +107,7 @@ function RecipesPage() {
                       label={`Удалить рецепт ${recipe.name}`}
                       confirmMessage={`Удалить рецепт «${recipe.name}»?`}
                       onDelete={() => mutation.mutate({ id: recipe.id })}
+                      disabled={mutation.isPending}
                     />
                   ) : null}
                 </article>

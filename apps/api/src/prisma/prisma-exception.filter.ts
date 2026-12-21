@@ -14,13 +14,17 @@ export class PrismaExceptionFilter implements ExceptionFilter {
     const statusMap: Record<string, number> = {
       P2002: HttpStatus.CONFLICT,
       P2025: HttpStatus.NOT_FOUND,
-      P2003: HttpStatus.BAD_REQUEST,
+      P2003: HttpStatus.CONFLICT,
+    };
+
+    const messageMap: Record<string, string> = {
+      P2003: 'Нельзя удалить запись: она используется в других данных.',
     };
 
     const status = statusMap[exception.code] ?? HttpStatus.INTERNAL_SERVER_ERROR;
     response.status(status).json({
       statusCode: status,
-      message: exception.message,
+      message: messageMap[exception.code] ?? exception.message,
       code: exception.code,
     });
   }

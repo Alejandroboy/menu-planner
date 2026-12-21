@@ -1,9 +1,10 @@
 import { PrismaService } from '@/prisma/prisma.service';
 import { CreateRecipeDto } from '@/recipes/dto/create-recipe.dto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { UpdateRecipeDto } from '@/recipes/dto/update-recipe.dto';
 import { AddRecipeIngredientDto } from '@/recipes/dto/add-recipe-ingredient.dto';
 import { UpdateRecipeIngredientDto } from '@/recipes/dto/update-recipe-ingredient.dto';
+import { formatInUseMessage } from '@/common/in-use-conflict';
 
 @Injectable()
 export class RecipesService {
@@ -42,7 +43,24 @@ export class RecipesService {
   }
 
   async delete(id: number) {
-    await this.findOne(id);
+    const recipe = await this.findOne(id);
+    const usages = await this.prismaService.menuPlanItem.findMany({
+      where: { recipeId: id },
+      select: { menuPlan: { select: { name: true } } },
+    });
+
+    if (usages.length > 0) {
+      throw new ConflictException(
+        formatInUseMessage({
+          entity: 'рецепт',
+          name: recipe.name,
+          usageSingular: 'плане меню',
+          usagePlural: 'планах меню',
+          names: usages.map((usage) => usage.menuPlan.name),
+        }),
+      );
+    }
+
     return this.prismaService.recipe.delete({ where: { id } });
   }
 

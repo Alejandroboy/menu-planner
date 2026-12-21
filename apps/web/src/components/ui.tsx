@@ -91,6 +91,14 @@ export function Field({
   );
 }
 
+export function InlineError({ children }: { children: ReactNode }) {
+  return (
+    <p className="mb-4 rounded-2xl border border-line bg-clay-50 px-4 py-3 text-sm text-clay-600">
+      {children}
+    </p>
+  );
+}
+
 export function StatusMessage({
   title,
   description,
@@ -183,16 +191,19 @@ export function DeleteButton({
   label,
   confirmMessage,
   onDelete,
+  disabled = false,
 }: {
   label: string;
   confirmMessage: string;
   onDelete: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       className={buttonClass({ variant: 'danger', className: 'h-9 w-9 px-0 py-0' })}
       aria-label={label}
+      disabled={disabled}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();

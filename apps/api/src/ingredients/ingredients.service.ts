@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { CreateIngredientDto } from '@/ingredients/dto/create-ingredient.dto';
 import { UpdateIngredientDto } from '@/ingredients/dto/update-ingredient.dto';
+import { formatInUseMessage } from '@/common/in-use-conflict';
 
 @Injectable()
 export class IngredientsService {
@@ -38,7 +39,24 @@ export class IngredientsService {
   }
 
   async delete(id: number) {
-    await this.findOne(id);
+    const ingredient = await this.findOne(id);
+    const usages = await this.prismaService.recipeIngredient.findMany({
+      where: { ingredientId: id },
+      select: { recipe: { select: { name: true } } },
+    });
+
+    if (usages.length > 0) {
+      throw new ConflictException(
+        formatInUseMessage({
+          entity: 'ингредиент',
+          name: ingredient.name,
+          usageSingular: 'рецепте',
+          usagePlural: 'рецептах',
+          names: usages.map((usage) => usage.recipe.name),
+        }),
+      );
+    }
+
     return this.prismaService.ingredient.delete({
       where: { id },
     });
