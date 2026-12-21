@@ -8,7 +8,12 @@ test('guest can browse plans, recipes, ingredients and a shopping list', async (
 
   await page.getByRole('link', { name: 'Рецепты' }).click();
   await expect(page.getByRole('heading', { name: 'Рецепты' })).toBeVisible();
-  await page.locator('article h2').first().click();
+  await page
+    .locator('article')
+    .filter({ hasNotText: '0 ингредиентов' })
+    .locator('h2')
+    .first()
+    .click();
   await expect(page.getByRole('heading', { name: 'Ингредиенты' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Ингредиенты' }).click();
@@ -18,6 +23,18 @@ test('guest can browse plans, recipes, ingredients and a shopping list', async (
   await page.getByRole('link', { name: 'Планы' }).click();
   await expect(page.getByRole('heading', { name: 'Планы меню' })).toBeVisible();
   await page.locator('article h2').first().click();
+  await expect(page.getByRole('heading', { name: 'Список покупок' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Скопировать' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Печать' })).toBeVisible();
+
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.getByRole('button', { name: 'Скопировать' }).click();
+  await expect(page.getByRole('button', { name: 'Скопировано' })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('Список покупок');
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('link', { name: 'Обзор' })).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Список покупок' })).toBeVisible();
 });
 

@@ -22,7 +22,7 @@ function RootComponent() {
   return (
     <React.Fragment>
       <div className="min-h-screen">
-        <header className="sticky top-0 z-20 border-b border-line/80 bg-cream/85 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-line/80 bg-cream/85 backdrop-blur print:hidden">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <Link to="/" className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-forest-600 font-display text-lg text-cream">
@@ -64,7 +64,9 @@ function RootComponent() {
           <Outlet />
         </main>
       </div>
-      <TanStackRouterDevtools />
+      <div className="print:hidden">
+        <TanStackRouterDevtools />
+      </div>
     </React.Fragment>
   );
 }

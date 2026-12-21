@@ -55,84 +55,88 @@ function MenuPlanPage() {
 
   return (
     <Page>
-      <BackLink to="/menu-plans">К планам</BackLink>
-      <PageHeader
-        eyebrow="План меню"
-        title={plan.name}
-        description={formatDate(plan.date)}
-        actions={
-          authenticated ? (
-            <>
-              <Link
-                to="/menu-plans/$menuPlanId/update"
-                params={{ menuPlanId }}
-                className={buttonClass({ variant: 'secondary' })}
-              >
-                Изменить
-              </Link>
-              <Link
-                to="/menu-plans/$menuPlanId/item"
-                params={{ menuPlanId }}
-                className={buttonClass()}
-              >
-                <IconPlus />
-                Добавить блюдо
-              </Link>
-            </>
-          ) : null
-        }
-      />
-
-      <div className="mb-6 grid gap-3 sm:grid-cols-2">
-        <Stat label="Дата" value={formatDate(plan.date)} />
-        <Stat
-          label="Блюда"
-          value={`${plan.items.length} ${pluralize(plan.items.length, 'позиция', 'позиции', 'позиций')}`}
-        />
-      </div>
-
-      {plan.items.length === 0 ? (
-        <EmptyState
-          title="В плане пока нет блюд"
-          description="Добавьте завтрак, обед или ужин — список покупок посчитается сам."
-          action={
+      <div className="print:hidden">
+        <BackLink to="/menu-plans">К планам</BackLink>
+        <PageHeader
+          eyebrow="План меню"
+          title={plan.name}
+          description={formatDate(plan.date)}
+          actions={
             authenticated ? (
-              <Link
-                to="/menu-plans/$menuPlanId/item"
-                params={{ menuPlanId }}
-                className={buttonClass()}
-              >
-                Добавить блюдо
-              </Link>
+              <>
+                <Link
+                  to="/menu-plans/$menuPlanId/update"
+                  params={{ menuPlanId }}
+                  className={buttonClass({ variant: 'secondary' })}
+                >
+                  Изменить
+                </Link>
+                <Link
+                  to="/menu-plans/$menuPlanId/item"
+                  params={{ menuPlanId }}
+                  className={buttonClass()}
+                >
+                  <IconPlus />
+                  Добавить блюдо
+                </Link>
+              </>
             ) : null
           }
         />
-      ) : (
-        <div className="mb-6 grid gap-4 lg:grid-cols-3">
-          {grouped.map(({ mealType, items }) => (
-            <MealColumn
-              key={mealType}
-              title={mealLabels[mealType]}
-              menuPlanId={menuPlanId}
-              items={items}
-              canEdit={authenticated}
-              onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
-            />
-          ))}
-          {untyped.length > 0 ? (
-            <MealColumn
-              title="Без типа"
-              menuPlanId={menuPlanId}
-              items={untyped}
-              canEdit={authenticated}
-              onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
-            />
-          ) : null}
+
+        <div className="mb-6 grid gap-3 sm:grid-cols-2">
+          <Stat label="Дата" value={formatDate(plan.date)} />
+          <Stat
+            label="Блюда"
+            value={`${plan.items.length} ${pluralize(plan.items.length, 'позиция', 'позиции', 'позиций')}`}
+          />
         </div>
-      )}
+
+        {plan.items.length === 0 ? (
+          <EmptyState
+            title="В плане пока нет блюд"
+            description="Добавьте завтрак, обед или ужин — список покупок посчитается сам."
+            action={
+              authenticated ? (
+                <Link
+                  to="/menu-plans/$menuPlanId/item"
+                  params={{ menuPlanId }}
+                  className={buttonClass()}
+                >
+                  Добавить блюдо
+                </Link>
+              ) : null
+            }
+          />
+        ) : (
+          <div className="mb-6 grid gap-4 lg:grid-cols-3">
+            {grouped.map(({ mealType, items }) => (
+              <MealColumn
+                key={mealType}
+                title={mealLabels[mealType]}
+                menuPlanId={menuPlanId}
+                items={items}
+                canEdit={authenticated}
+                onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
+              />
+            ))}
+            {untyped.length > 0 ? (
+              <MealColumn
+                title="Без типа"
+                menuPlanId={menuPlanId}
+                items={untyped}
+                canEdit={authenticated}
+                onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
+              />
+            ) : null}
+          </div>
+        )}
+      </div>
 
       <ShoppingList
         menuPlanId={Number(menuPlanId)}
+        planName={plan.name}
+        planDate={formatDate(plan.date)}
         incompleteRecipes={incompletePlanRecipes(plan.items.map((item) => item.recipe))}
       />
     </Page>

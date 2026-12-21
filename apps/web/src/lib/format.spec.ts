@@ -4,6 +4,7 @@ import {
   formatDate,
   formatGrams,
   formatRecipeGrams,
+  formatShoppingListText,
   formatShoppingQuantity,
   pluralize,
   toDateInputValue,
@@ -31,5 +32,50 @@ describe('format helpers', () => {
     assert.equal(pluralize(11, 'план', 'плана', 'планов'), 'планов');
     assert.equal(pluralize(21, 'план', 'плана', 'планов'), 'план');
     assert.equal(pluralize(22, 'план', 'плана', 'планов'), 'плана');
+  });
+
+  it('renders a shopping list that can be copied or printed', () => {
+    const text = formatShoppingListText({
+      planName: 'Понедельник',
+      planDate: '15 июня 2026 г.',
+      items: [
+        {
+          name: 'Капуста белокачанная',
+          grams: 187,
+          quantity: 0.187,
+          unit: 'кг.',
+        },
+        {
+          name: 'Сметана',
+          grams: 20,
+          quantity: 20,
+          unit: 'г.',
+        },
+      ],
+    });
+
+    assert.equal(
+      text,
+      [
+        'Понедельник',
+        '15 июня 2026 г.',
+        '',
+        'Список покупок',
+        'Капуста белокачанная — 0,187 кг.',
+        'Сметана — 20 г.',
+        '',
+        'Итого: 207 г',
+      ].join('\n'),
+    );
+  });
+
+  it('keeps the incomplete-recipe warning in the copied shopping list', () => {
+    const text = formatShoppingListText({
+      items: [],
+      incompleteRecipes: ['Азу по-татарски'],
+    });
+
+    assert.match(text, /Азу по-татарски/);
+    assert.match(text, /не хватает веса/);
   });
 });

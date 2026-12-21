@@ -50,6 +50,8 @@ test('creates a dish, plans it, shops for it and blocks in-use deletes', async (
   await expect(page.getByText('2 порц.')).toBeVisible();
   await expect(page.getByText(ingredientName)).toBeVisible();
   await expect(page.getByText('0,3 кг.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Скопировать' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Печать' })).toBeVisible();
 
   await page
     .locator('li')

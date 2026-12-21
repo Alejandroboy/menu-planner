@@ -25,6 +25,51 @@ export function formatShoppingQuantity(quantity: number, unit: string) {
   return `${formatted} ${unit}`;
 }
 
+export function formatShoppingListText({
+  planName,
+  planDate,
+  items,
+  incompleteRecipes = [],
+}: {
+  planName?: string;
+  planDate?: string;
+  items: Array<{ name: string; grams: number; quantity: number; unit: string }>;
+  incompleteRecipes?: string[];
+}): string {
+  const lines: string[] = [];
+
+  if (planName) {
+    lines.push(planName);
+  }
+  if (planDate) {
+    lines.push(planDate);
+  }
+  if (lines.length > 0) {
+    lines.push('');
+  }
+
+  lines.push('Список покупок');
+
+  for (const item of items) {
+    lines.push(`${item.name} — ${formatShoppingQuantity(item.quantity, item.unit)}`);
+  }
+
+  if (items.length > 0) {
+    const totalGrams = items.reduce((sum, item) => sum + item.grams, 0);
+    lines.push('');
+    lines.push(`Итого: ${formatGrams(totalGrams)}`);
+  }
+
+  if (incompleteRecipes.length > 0) {
+    lines.push('');
+    lines.push(
+      `В закупке не хватает веса у рецептов: ${incompleteRecipes.join(', ')}. Заполните брутто в составе, иначе список будет неполным.`,
+    );
+  }
+
+  return lines.join('\n');
+}
+
 export function pluralize(count: number, one: string, few: string, many: string) {
   const mod10 = count % 10;
   const mod100 = count % 100;

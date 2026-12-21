@@ -25,3 +25,10 @@
     @apply mt-1 w-full rounded-2xl border border-line bg-cream px-4 py-3 text-ink outline-none transition placeholder:text-muted/70 focus:border-forest-500 focus:ring-4 focus:ring-forest-100;
   }
 }
+
+@media print {
+  body {
+    background: white;
+    background-image: none;
+  }
+}
