@@ -27,13 +27,19 @@ export class AuthService {
   }
 
   cookieOptions() {
+    return {
+      ...this.clearCookieOptions(),
+      maxAge: 1000 * 60 * 60 * 24 * 30,
+    };
+  }
+
+  clearCookieOptions() {
     const production = this.config.get<string>('NODE_ENV') === 'production';
     return {
       httpOnly: true,
       sameSite: 'lax' as const,
       secure: production,
       path: '/',
-      maxAge: 1000 * 60 * 60 * 24 * 30,
     };
   }
 

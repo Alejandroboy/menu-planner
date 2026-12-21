@@ -22,8 +22,7 @@ export class AuthController {
 
   @Post('logout')
   logout(@Res({ passthrough: true }) response: Response) {
-    const { maxAge: _maxAge, ...cookieOptions } = this.authService.cookieOptions();
-    response.clearCookie(SESSION_COOKIE, cookieOptions);
+    response.clearCookie(SESSION_COOKIE, this.authService.clearCookieOptions());
     return { authenticated: false };
   }
 }

@@ -48,4 +48,23 @@ describe('AuthService', () => {
 
     assert.equal(service.isAuthenticated({ headers: {} } as never), false);
   });
+
+  it('clears the session cookie with the same flags used to set it', () => {
+    const service = createService({
+      AUTH_PASSWORD: 'kitchen-secret',
+      AUTH_SECRET: 'signing-secret',
+      NODE_ENV: 'production',
+    });
+
+    const setOptions = service.cookieOptions();
+    const clearOptions = service.clearCookieOptions();
+
+    assert.equal(setOptions.httpOnly, true);
+    assert.equal(setOptions.secure, true);
+    assert.equal(clearOptions.httpOnly, setOptions.httpOnly);
+    assert.equal(clearOptions.sameSite, setOptions.sameSite);
+    assert.equal(clearOptions.secure, setOptions.secure);
+    assert.equal(clearOptions.path, setOptions.path);
+    assert.equal('maxAge' in clearOptions, false);
+  });
 });
