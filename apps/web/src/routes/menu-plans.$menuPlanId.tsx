@@ -112,6 +112,7 @@ function MenuPlanPage() {
             <MealColumn
               key={mealType}
               title={mealLabels[mealType]}
+              menuPlanId={menuPlanId}
               items={items}
               canEdit={authenticated}
               onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
@@ -120,6 +121,7 @@ function MenuPlanPage() {
           {untyped.length > 0 ? (
             <MealColumn
               title="Без типа"
+              menuPlanId={menuPlanId}
               items={untyped}
               canEdit={authenticated}
               onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
@@ -135,11 +137,13 @@ function MenuPlanPage() {
 
 function MealColumn({
   title,
+  menuPlanId,
   items,
   canEdit,
   onDelete,
 }: {
   title: string;
+  menuPlanId: string;
   items: MenuPlanItem[];
   canEdit: boolean;
   onDelete: (id: number) => void;
@@ -154,21 +158,36 @@ function MealColumn({
           {items.map((item) => (
             <li
               key={item.id}
-              className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-paper/70 p-3"
+              className="rounded-2xl border border-line bg-paper/70 p-3"
             >
-              <div>
-                <SmallRecipe
-                  recipeId={item.recipeId}
-                  name={item.recipe?.name ?? `Рецепт ${item.recipeId}`}
-                />
-                <p className="mt-1 text-sm text-muted">{item.servings} порц.</p>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <SmallRecipe
+                    recipeId={item.recipeId}
+                    name={item.recipe?.name ?? `Рецепт ${item.recipeId}`}
+                  />
+                  <p className="mt-1 text-sm text-muted">{item.servings} порц.</p>
+                </div>
+                {canEdit ? (
+                  <DeleteButton
+                    label="Удалить блюдо из плана"
+                    confirmMessage="Убрать это блюдо из плана?"
+                    onDelete={() => onDelete(item.id)}
+                  />
+                ) : null}
               </div>
               {canEdit ? (
-                <DeleteButton
-                  label="Удалить блюдо из плана"
-                  confirmMessage="Убрать это блюдо из плана?"
-                  onDelete={() => onDelete(item.id)}
-                />
+                <Link
+                  to="/menu-plans/$menuPlanId/item"
+                  params={{ menuPlanId }}
+                  search={{ menuPlanItemId: item.id }}
+                  className={buttonClass({
+                    variant: 'secondary',
+                    className: 'mt-3 px-3 py-1.5',
+                  })}
+                >
+                  Изменить
+                </Link>
               ) : null}
             </li>
           ))}

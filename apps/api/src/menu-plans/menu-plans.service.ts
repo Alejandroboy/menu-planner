@@ -3,6 +3,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { CreateMenuPlanDto } from '@/menu-plans/dto/create-menu-plan.dto';
 import { UpdateMenuPlanDto } from '@/menu-plans/dto/update-menu-plan.dto';
 import { AddMenuPlanItemDto } from '@/menu-plans/dto/add-menu-plan-item.dto';
+import { UpdateMenuPlanItemDto } from '@/menu-plans/dto/update-menu-plan-item.dto';
 
 const menuPlanInclude = {
   items: {
@@ -63,6 +64,29 @@ export class MenuPlansService {
     await this.findOne(menuPlanId);
     return this.prismaService.menuPlanItem.create({
       data: { ...dto, menuPlanId },
+    });
+  }
+
+  async updateMenuItem(menuPlanId: number, itemId: number, dto: UpdateMenuPlanItemDto) {
+    await this.findOne(menuPlanId);
+    const existing = await this.prismaService.menuPlanItem.findFirst({
+      where: { id: itemId, menuPlanId },
+    });
+
+    if (!existing) {
+      throw new NotFoundException(`Menu plan item with id ${itemId} not found`);
+    }
+
+    if (dto.recipeId) {
+      const recipe = await this.prismaService.recipe.findUnique({ where: { id: dto.recipeId } });
+      if (!recipe) {
+        throw new NotFoundException(`Recipe with id ${dto.recipeId} not found`);
+      }
+    }
+
+    return this.prismaService.menuPlanItem.update({
+      where: { id: itemId },
+      data: dto,
     });
   }
 

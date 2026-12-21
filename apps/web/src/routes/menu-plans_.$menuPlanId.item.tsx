@@ -1,19 +1,38 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useRecipes } from '@/api/use-recipes.hook';
+import { useMenuPlan } from '@/api/use-menu-plan.hook';
 import { useMenuPlanItem } from '@/api/use-menu-plan-item.hook';
-import { MealType, MutationType, Recipe } from '@/api/types';
+import { MealType, MenuPlan, MutationType, Recipe } from '@/api/types';
 import { useEffect, useState } from 'react';
 import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
 import { RequireAuth } from '@/components/require-auth';
 
+type ItemSearch = {
+  menuPlanItemId?: number;
+};
+
 export const Route = createFileRoute('/menu-plans_/$menuPlanId/item')({
+  validateSearch: (search: Record<string, unknown>): ItemSearch => ({
+    menuPlanItemId:
+      search.menuPlanItemId !== undefined && search.menuPlanItemId !== ''
+        ? Number(search.menuPlanItemId)
+        : undefined,
+  }),
   component: MenuPlanItemPage,
 });
 
 function MenuPlanItemPage() {
   const { menuPlanId } = Route.useParams();
+  const { menuPlanItemId } = Route.useSearch();
+  const isEdit = Number.isFinite(menuPlanItemId) && (menuPlanItemId as number) > 0;
+
   const { data, isLoading, error } = useRecipes();
-  const mutation = useMenuPlanItem(MutationType.ADD, Number(menuPlanId));
+  const {
+    data: planData,
+    isLoading: planLoading,
+    error: planError,
+  } = useMenuPlan(Number(menuPlanId));
+  const mutation = useMenuPlanItem(isEdit ? MutationType.UPDATE : MutationType.ADD, Number(menuPlanId));
   const [form, setForm] = useState({
     recipeId: 0,
     mealType: MealType.BREAKFAST,
@@ -21,8 +40,24 @@ function MenuPlanItemPage() {
   });
   const [hydrated, setHydrated] = useState(false);
 
+  const plan = planData as MenuPlan | undefined;
+  const editingItem = isEdit ? plan?.items.find((item) => item.id === menuPlanItemId) : undefined;
+
   useEffect(() => {
     if (!data?.length || hydrated) return;
+
+    if (isEdit) {
+      if (!plan) return;
+      if (!editingItem) return;
+      setForm({
+        recipeId: editingItem.recipeId,
+        mealType: (editingItem.mealType as MealType | null) ?? MealType.BREAKFAST,
+        servings: editingItem.servings,
+      });
+      setHydrated(true);
+      return;
+    }
+
     const first = data[0] as Recipe;
     setForm((prev) => ({
       ...prev,
@@ -30,7 +65,7 @@ function MenuPlanItemPage() {
       servings: first.defaultServings || 1,
     }));
     setHydrated(true);
-  }, [data, hydrated]);
+  }, [data, hydrated, isEdit, plan, editingItem]);
 
   function handleRecipeChange(recipeId: number) {
     const recipe = (data as Recipe[] | undefined)?.find((r) => r.id === recipeId);
@@ -46,13 +81,26 @@ function MenuPlanItemPage() {
       recipeId: form.recipeId,
       mealType: form.mealType,
       servings: form.servings,
+      ...(isEdit ? { menuPlanItemId } : {}),
     });
   }
 
-  if (isLoading) return <StatusMessage title="Загружаем рецепты…" />;
+  if (isLoading || (isEdit && planLoading)) return <StatusMessage title="Загружаем блюдо…" />;
 
   if (error) {
     return <StatusMessage title="Не удалось загрузить рецепты" description={error.message} />;
+  }
+
+  if (isEdit && planError) {
+    return <StatusMessage title="Не удалось загрузить план" description={planError.message} />;
+  }
+
+  if (isEdit && plan && !editingItem) {
+    return <StatusMessage title="Блюдо не найдено" description="Вернитесь к плану и выберите позицию ещё раз." />;
+  }
+
+  if (!data?.length) {
+    return <StatusMessage title="Нет рецептов" description="Сначала добавьте рецепт, затем блюдо в план." />;
   }
 
   return (
@@ -62,7 +110,7 @@ function MenuPlanItemPage() {
         К плану
       </BackLink>
       <PageHeader
-        title="Добавить блюдо"
+        title={isEdit ? 'Изменить блюдо' : 'Добавить блюдо'}
         description="Выберите рецепт, приём пищи и число порций."
       />
       <Card className="max-w-2xl">
@@ -113,9 +161,9 @@ function MenuPlanItemPage() {
         <Button
           onClick={handleSubmit}
           className="mt-6"
-          disabled={form.recipeId < 1 || form.servings < 1 || mutation.isPending}
+          disabled={!hydrated || form.recipeId < 1 || form.servings < 1 || mutation.isPending}
         >
-          {mutation.isPending ? 'Добавляем…' : 'Добавить'}
+          {mutation.isPending ? 'Сохраняем…' : isEdit ? 'Сохранить' : 'Добавить'}
         </Button>
       </Card>
     </Page>

@@ -4,6 +4,7 @@ import { MenuPlansService } from '@/menu-plans/menu-plans.service';
 import { CreateMenuPlanDto } from '@/menu-plans/dto/create-menu-plan.dto';
 import { UpdateMenuPlanDto } from '@/menu-plans/dto/update-menu-plan.dto';
 import { AddMenuPlanItemDto } from '@/menu-plans/dto/add-menu-plan-item.dto';
+import { UpdateMenuPlanItemDto } from '@/menu-plans/dto/update-menu-plan-item.dto';
 
 @ApiTags('menu-plans')
 @Controller('menu-plans')
@@ -38,6 +39,15 @@ export class MenuPlansController {
   @Post(':id/item')
   addItem(@Param('id', ParseIntPipe) id: number, @Body() dto: AddMenuPlanItemDto) {
     return this.menuPlansService.addMenuItem(id, dto);
+  }
+
+  @Patch(':id/item/:itemId')
+  updateItem(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('itemId', ParseIntPipe) itemId: number,
+    @Body() dto: UpdateMenuPlanItemDto,
+  ) {
+    return this.menuPlansService.updateMenuItem(id, itemId, dto);
   }
 
   @Delete(':id/item/:itemId')

@@ -29,6 +29,15 @@ export const useMenuPlanItem = (type: MutationType, menuPlanId: number) => {
           })
           .then((r) => r.data);
       }
+      if (type === MutationType.UPDATE) {
+        return api
+          .patch(`menu-plans/${menuPlanId}/item/${menuPlanItemId}`, {
+            recipeId,
+            mealType,
+            servings,
+          })
+          .then((r) => r.data);
+      }
       if (type === MutationType.DELETE) {
         return api.delete(`menu-plans/${menuPlanId}/item/${menuPlanItemId}`).then((r) => r.data);
       }
