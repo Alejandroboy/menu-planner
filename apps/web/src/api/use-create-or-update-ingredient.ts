@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { api } from '@/api/client';
+import { invalidateShoppingLists } from '@/api/shopping-query';
 import { Ingredient } from '@/api/types';
 
 export const useCreateOrUpdateIngredient = (type: string, ingredientId?: number) => {
@@ -53,8 +54,11 @@ export const useCreateOrUpdateIngredient = (type: string, ingredientId?: number)
       }
     },
 
-    onSuccess: (ingredient: Ingredient) => {
-      queryClient.invalidateQueries({ queryKey: ['ingredients'] });
+    onSuccess: async (ingredient: Ingredient) => {
+      await queryClient.invalidateQueries({ queryKey: ['ingredients'] });
+      if (type === 'update') {
+        await invalidateShoppingLists(queryClient);
+      }
       navigate({
         to: '/ingredients/$ingredientId',
         params: { ingredientId: String(ingredient.id) },

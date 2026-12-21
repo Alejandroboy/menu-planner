@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { api } from '@/api/client';
+import { invalidateShoppingLists } from '@/api/shopping-query';
 import { MealType, MenuPlanItem, MutationType } from '@/api/types';
 
 export const useMenuPlanItem = (type: MutationType, menuPlanId: number) => {
@@ -32,12 +33,12 @@ export const useMenuPlanItem = (type: MutationType, menuPlanId: number) => {
         return api.delete(`menu-plans/${menuPlanId}/item/${menuPlanItemId}`).then((r) => r.data);
       }
     },
-    onSuccess: async (MenuPlanItem: MenuPlanItem) => {
-      console.log('MenuPlanItem', MenuPlanItem);
-      queryClient.invalidateQueries({ queryKey: ['menu-plans'] });
+    onSuccess: async (menuPlanItem: MenuPlanItem) => {
+      await queryClient.invalidateQueries({ queryKey: ['menu-plans'] });
+      await invalidateShoppingLists(queryClient, menuPlanId);
       navigate({
         to: '/menu-plans/$menuPlanId',
-        params: { menuPlanId: String(MenuPlanItem.menuPlanId) },
+        params: { menuPlanId: String(menuPlanItem.menuPlanId) },
       });
     },
   });

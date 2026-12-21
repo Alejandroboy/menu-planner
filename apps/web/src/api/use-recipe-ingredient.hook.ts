@@ -1,6 +1,7 @@
 import { MutationType, RecipeIngredient } from '@/api/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
+import { invalidateShoppingLists } from '@/api/shopping-query';
 import { useNavigate } from '@tanstack/react-router';
 
 type RecipeIngredientPayload = {
@@ -54,6 +55,7 @@ export const useRecipeIngredient = (type: MutationType, recipeId: number) => {
     onSuccess: async (recipeIngredient?: RecipeIngredient) => {
       await queryClient.invalidateQueries({ queryKey: ['recipes'] });
       await queryClient.invalidateQueries({ queryKey: ['recipes', recipeId] });
+      await invalidateShoppingLists(queryClient);
       navigate({
         to: '/recipes/$recipeId',
         params: { recipeId: String(recipeIngredient?.recipeId ?? recipeId) },

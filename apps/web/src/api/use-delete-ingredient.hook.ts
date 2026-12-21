@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
+import { invalidateShoppingLists } from '@/api/shopping-query';
 
 export const useDeleteIngredient = () => {
   const queryClient = useQueryClient();
@@ -8,8 +9,9 @@ export const useDeleteIngredient = () => {
     mutationFn: async ({ id }: { id: number }) =>
       api.delete(`ingredients/${id}`).then((r) => r.data),
 
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['ingredients'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['ingredients'] });
+      await invalidateShoppingLists(queryClient);
     },
   });
 };
