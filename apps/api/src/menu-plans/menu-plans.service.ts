@@ -4,13 +4,23 @@ import { CreateMenuPlanDto } from '@/menu-plans/dto/create-menu-plan.dto';
 import { UpdateMenuPlanDto } from '@/menu-plans/dto/update-menu-plan.dto';
 import { AddMenuPlanItemDto } from '@/menu-plans/dto/add-menu-plan-item.dto';
 
+const menuPlanInclude = {
+  items: {
+    include: {
+      recipe: {
+        select: { id: true, name: true },
+      },
+    },
+  },
+} as const;
+
 @Injectable()
 export class MenuPlansService {
   constructor(private readonly prismaService: PrismaService) {}
 
   findAll() {
     return this.prismaService.menuPlan.findMany({
-      include: { items: true },
+      include: menuPlanInclude,
       orderBy: { name: 'asc' },
     });
   }
@@ -18,7 +28,7 @@ export class MenuPlansService {
   async findOne(id: number) {
     const menuPlan = await this.prismaService.menuPlan.findUnique({
       where: { id },
-      include: { items: true },
+      include: menuPlanInclude,
     });
 
     if (!menuPlan) {

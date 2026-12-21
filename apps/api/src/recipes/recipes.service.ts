@@ -6,13 +6,23 @@ import { AddRecipeIngredientDto } from '@/recipes/dto/add-recipe-ingredient.dto'
 import { UpdateRecipeIngredientDto } from '@/recipes/dto/update-recipe-ingredient.dto';
 import { formatInUseMessage } from '@/common/in-use-conflict';
 
+const recipeInclude = {
+  ingredients: {
+    include: {
+      ingredient: {
+        select: { id: true, name: true },
+      },
+    },
+  },
+} as const;
+
 @Injectable()
 export class RecipesService {
   constructor(private readonly prismaService: PrismaService) {}
 
   findAll() {
     return this.prismaService.recipe.findMany({
-      include: { ingredients: true },
+      include: recipeInclude,
       orderBy: { name: 'asc' },
     });
   }
@@ -20,7 +30,7 @@ export class RecipesService {
   async findOne(id: number) {
     const recipe = await this.prismaService.recipe.findUnique({
       where: { id },
-      include: { ingredients: true },
+      include: recipeInclude,
     });
 
     if (!recipe) {

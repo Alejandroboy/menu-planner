@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router';
-import { useIngredient } from '@/api/use-ingredient.hook';
 import { MutationType, RecipeIngredient } from '@/api/types';
 import { processingTypeHelper } from '@/api/processing-type-helper';
 import { useRecipeIngredient } from '@/api/use-recipe-ingredient.hook';
@@ -10,30 +9,17 @@ export const SmallIngredient = ({
   id,
   recipeId,
   ingredientId,
+  ingredient,
   applyColdProcessing,
   grossWeightG,
   processingTypeId,
 }: RecipeIngredient) => {
-  const { data, isLoading, error } = useIngredient(ingredientId);
   const deleteMutation = useRecipeIngredient(MutationType.DELETE, recipeId);
   const { authenticated } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="rounded-2xl border border-line bg-paper/60 p-4 text-sm text-muted">
-        Загрузка…
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="rounded-2xl border border-line bg-paper/60 p-4 text-sm">{error.message}</div>
-    );
-  }
+  const name = ingredient?.name ?? `Ингредиент ${ingredientId}`;
 
   function handleDelete() {
-    if (!confirm(`Удалить «${data.name}» из рецепта?`)) return;
+    if (!confirm(`Удалить «${name}» из рецепта?`)) return;
     deleteMutation.mutate({ recipeIngredientId: id });
   }
 
@@ -44,7 +30,7 @@ export const SmallIngredient = ({
         params={{ ingredientId: String(ingredientId) }}
         className="font-semibold hover:text-forest-700"
       >
-        {data.name}
+        {name}
       </Link>
       <div className="mt-2 grid gap-1 text-sm text-muted">
         <div>{grossWeightG} г брутто</div>

@@ -157,7 +157,10 @@ function MealColumn({
               className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-paper/70 p-3"
             >
               <div>
-                <SmallRecipe recipeId={item.recipeId} />
+                <SmallRecipe
+                  recipeId={item.recipeId}
+                  name={item.recipe?.name ?? `Рецепт ${item.recipeId}`}
+                />
                 <p className="mt-1 text-sm text-muted">{item.servings} порц.</p>
               </div>
               {canEdit ? (

@@ -11,6 +11,10 @@ export interface MenuPlanItem {
   recipeId: number;
   mealType: 'BREAKFAST' | 'LUNCH' | 'DINNER' | null;
   servings: number;
+  recipe?: {
+    id: number;
+    name: string;
+  };
 }
 
 export interface Recipe {
@@ -29,6 +33,10 @@ export interface RecipeIngredient {
   ingredientId: number;
   processingTypeId: number;
   recipeId: number;
+  ingredient?: {
+    id: number;
+    name: string;
+  };
 }
 export interface Ingredient {
   id: number;
