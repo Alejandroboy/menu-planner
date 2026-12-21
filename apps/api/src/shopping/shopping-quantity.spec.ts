@@ -11,6 +11,7 @@ describe('calculateShoppingList', () => {
           {
             ingredientId: 6,
             grossWeightG: 187,
+            gramsPerUnit: 1000,
             name: 'Капуста белокачанная',
             unit: 'кг.',
           },
@@ -19,7 +20,13 @@ describe('calculateShoppingList', () => {
     ]);
 
     assert.deepEqual(lines, [
-      { name: 'Капуста белокачанная', grams: 3740, unit: 'кг.' },
+      {
+        name: 'Капуста белокачанная',
+        grams: 3740,
+        quantity: 3.74,
+        gramsPerUnit: 1000,
+        unit: 'кг.',
+      },
     ]);
   });
 
@@ -31,12 +38,14 @@ describe('calculateShoppingList', () => {
           {
             ingredientId: 6,
             grossWeightG: 187,
+            gramsPerUnit: 1000,
             name: 'Капуста белокачанная',
             unit: 'кг.',
           },
           {
             ingredientId: 1,
             grossWeightG: 100,
+            gramsPerUnit: 1000,
             name: 'Лук репчатый',
             unit: 'кг.',
           },
@@ -53,17 +62,72 @@ describe('calculateShoppingList', () => {
       {
         servings: 2,
         ingredients: [
-          { ingredientId: 1, grossWeightG: 41, name: 'Лук репчатый', unit: 'кг.' },
+          {
+            ingredientId: 1,
+            grossWeightG: 41,
+            gramsPerUnit: 1000,
+            name: 'Лук репчатый',
+            unit: 'кг.',
+          },
         ],
       },
       {
         servings: 3,
         ingredients: [
-          { ingredientId: 1, grossWeightG: 14, name: 'Лук репчатый', unit: 'кг.' },
+          {
+            ingredientId: 1,
+            grossWeightG: 14,
+            gramsPerUnit: 1000,
+            name: 'Лук репчатый',
+            unit: 'кг.',
+          },
         ],
       },
     ]);
 
-    assert.deepEqual(lines, [{ name: 'Лук репчатый', grams: 124, unit: 'кг.' }]);
+    assert.deepEqual(lines, [
+      {
+        name: 'Лук репчатый',
+        grams: 124,
+        quantity: 0.124,
+        gramsPerUnit: 1000,
+        unit: 'кг.',
+      },
+    ]);
+  });
+
+  it('converts grams to product units the way Access divided by Гр/ед', () => {
+    const lines = calculateShoppingList([
+      {
+        servings: 20,
+        ingredients: [
+          {
+            ingredientId: 14,
+            grossWeightG: 50,
+            gramsPerUnit: 50,
+            name: 'Яйцо куриное',
+            unit: 'шт.',
+          },
+          {
+            ingredientId: 9,
+            grossWeightG: 25,
+            gramsPerUnit: 1029,
+            name: 'Молоко',
+            unit: 'л.',
+          },
+          {
+            ingredientId: 8,
+            grossWeightG: 16,
+            gramsPerUnit: 1,
+            name: 'Томат паста',
+            unit: 'гр.',
+          },
+        ],
+      },
+    ]);
+
+    assert.equal(lines.find((line) => line.name === 'Яйцо куриное')?.quantity, 20);
+    assert.equal(lines.find((line) => line.name === 'Молоко')?.quantity, 500 / 1029);
+    assert.equal(lines.find((line) => line.name === 'Томат паста')?.quantity, 320);
   });
 });

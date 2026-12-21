@@ -1,6 +1,7 @@
 export type ShoppingIngredientInput = {
   ingredientId: number;
   grossWeightG: number;
+  gramsPerUnit: number;
   name: string;
   unit: string;
 };
@@ -13,6 +14,8 @@ export type ShoppingPlanItemInput = {
 export type ShoppingLine = {
   name: string;
   grams: number;
+  quantity: number;
+  gramsPerUnit: number;
   unit: string;
 };
 
@@ -20,10 +23,12 @@ export type ShoppingLine = {
  * Access query «Продукты по меню»:
  * Sum([вес брутто] * [Количество порций] / [Гр/ед]).
  * Coefficients of cold/thermal processing belong to «Выход блюда», not shopping.
- * The API still returns grams; unit conversion stays a separate step.
  */
 export function calculateShoppingList(items: ShoppingPlanItemInput[]): ShoppingLine[] {
-  const totals = new Map<number, { name: string; grams: number; unit: string }>();
+  const totals = new Map<
+    number,
+    { name: string; grams: number; gramsPerUnit: number; unit: string }
+  >();
 
   for (const item of items) {
     for (const ingredient of item.ingredients) {
@@ -35,14 +40,21 @@ export function calculateShoppingList(items: ShoppingPlanItemInput[]): ShoppingL
         totals.set(ingredient.ingredientId, {
           name: ingredient.name,
           grams,
+          gramsPerUnit: ingredient.gramsPerUnit,
           unit: ingredient.unit,
         });
       }
     }
   }
 
-  return Array.from(totals.values()).map((line) => ({
-    ...line,
-    grams: Math.round(line.grams),
-  }));
+  return Array.from(totals.values()).map((line) => {
+    const gramsPerUnit = line.gramsPerUnit > 0 ? line.gramsPerUnit : 1;
+    return {
+      name: line.name,
+      grams: Math.round(line.grams),
+      quantity: line.grams / gramsPerUnit,
+      gramsPerUnit,
+      unit: line.unit,
+    };
+  });
 }

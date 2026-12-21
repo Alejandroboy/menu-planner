@@ -35,6 +35,7 @@ export class ShoppingService {
         ingredients: item.recipe.ingredients.map((row) => ({
           ingredientId: row.ingredientId,
           grossWeightG: row.grossWeightG,
+          gramsPerUnit: row.ingredient.gramsPerUnit,
           name: row.ingredient.name,
           unit: row.ingredient.unit.name,
         })),

@@ -48,6 +48,8 @@ export interface Ingredient {
 
 export interface ShoppingItem {
   grams: number;
+  quantity: number;
+  gramsPerUnit: number;
   name: string;
   unit: string;
 }

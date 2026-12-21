@@ -1,7 +1,7 @@
 import { useShoppingList } from '@/api/use-shopping-list.hook';
 import { ShoppingItem } from '@/api/types';
 import { Card } from '@/components/ui';
-import { formatGrams, pluralize } from '@/lib/format';
+import { formatGrams, formatShoppingQuantity, pluralize } from '@/lib/format';
 
 export const ShoppingList = ({ menuPlanId }: { menuPlanId: number }) => {
   const { data, isLoading, error } = useShoppingList(menuPlanId);
@@ -44,7 +44,9 @@ export const ShoppingList = ({ menuPlanId }: { menuPlanId: number }) => {
           {items.map((item: ShoppingItem) => (
             <li key={item.name} className="flex items-center justify-between gap-4 py-3">
               <span className="font-medium">{item.name}</span>
-              <span className="text-sm text-muted">{formatGrams(item.grams)}</span>
+              <span className="text-sm text-muted">
+                {formatShoppingQuantity(item.quantity, item.unit)}
+              </span>
             </li>
           ))}
         </ul>
