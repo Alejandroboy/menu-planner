@@ -87,6 +87,14 @@ describe('API integration', () => {
     assert.equal(otherRecipe.status, 201);
     const otherRecipeId = otherRecipe.body.id as number;
 
+    const zeroWeight = await agent.post(`/api/recipes/${recipeId}/ingredients`).send({
+      ingredientId,
+      grossWeightG: 0,
+      applyColdProcessing: false,
+      processingTypeId: 4,
+    });
+    assert.equal(zeroWeight.status, 400);
+
     const row = await agent.post(`/api/recipes/${recipeId}/ingredients`).send({
       ingredientId,
       grossWeightG: 150,
@@ -129,6 +137,14 @@ describe('API integration', () => {
       servings: 2,
     });
     assert.equal(badMeal.status, 400);
+
+    const incompletePlanItem = await agent.post(`/api/menu-plans/${planId}/item`).send({
+      recipeId: otherRecipeId,
+      mealType: 'LUNCH',
+      servings: 2,
+    });
+    assert.equal(incompletePlanItem.status, 400);
+    assert.match(String(incompletePlanItem.body.message), /составе нет продуктов|вес брутто/);
 
     const item = await agent.post(`/api/menu-plans/${planId}/item`).send({
       recipeId,

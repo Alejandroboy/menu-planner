@@ -6,6 +6,7 @@ import { MealType, MenuPlan, MutationType, Recipe } from '@/api/types';
 import { useEffect, useState } from 'react';
 import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
 import { RequireAuth } from '@/components/require-auth';
+import { isRecipeComplete, recipeOptionLabel } from '@/lib/recipe-completeness';
 
 type ItemSearch = {
   menuPlanItemId?: number;
@@ -32,7 +33,10 @@ function MenuPlanItemPage() {
     isLoading: planLoading,
     error: planError,
   } = useMenuPlan(Number(menuPlanId));
-  const mutation = useMenuPlanItem(isEdit ? MutationType.UPDATE : MutationType.ADD, Number(menuPlanId));
+  const mutation = useMenuPlanItem(
+    isEdit ? MutationType.UPDATE : MutationType.ADD,
+    Number(menuPlanId),
+  );
   const [form, setForm] = useState({
     recipeId: 0,
     mealType: MealType.BREAKFAST,
@@ -42,6 +46,10 @@ function MenuPlanItemPage() {
 
   const plan = planData as MenuPlan | undefined;
   const editingItem = isEdit ? plan?.items.find((item) => item.id === menuPlanItemId) : undefined;
+  const selectedRecipe = (data as Recipe[] | undefined)?.find(
+    (recipe) => recipe.id === form.recipeId,
+  );
+  const selectedRecipeReady = selectedRecipe ? isRecipeComplete(selectedRecipe) : false;
 
   useEffect(() => {
     if (!data?.length || hydrated) return;
@@ -58,7 +66,8 @@ function MenuPlanItemPage() {
       return;
     }
 
-    const first = data[0] as Recipe;
+    const recipes = data as Recipe[];
+    const first = recipes.find((recipe) => isRecipeComplete(recipe)) ?? recipes[0];
     setForm((prev) => ({
       ...prev,
       recipeId: first.id,
@@ -96,77 +105,98 @@ function MenuPlanItemPage() {
   }
 
   if (isEdit && plan && !editingItem) {
-    return <StatusMessage title="Блюдо не найдено" description="Вернитесь к плану и выберите позицию ещё раз." />;
+    return (
+      <StatusMessage
+        title="Блюдо не найдено"
+        description="Вернитесь к плану и выберите позицию ещё раз."
+      />
+    );
   }
 
   if (!data?.length) {
-    return <StatusMessage title="Нет рецептов" description="Сначала добавьте рецепт, затем блюдо в план." />;
+    return (
+      <StatusMessage
+        title="Нет рецептов"
+        description="Сначала добавьте рецепт, затем блюдо в план."
+      />
+    );
   }
 
   return (
     <RequireAuth>
-    <Page>
-      <BackLink to="/menu-plans/$menuPlanId" params={{ menuPlanId }}>
-        К плану
-      </BackLink>
-      <PageHeader
-        title={isEdit ? 'Изменить блюдо' : 'Добавить блюдо'}
-        description="Выберите рецепт, приём пищи и число порций."
-      />
-      <Card className="max-w-2xl">
-        <Field label="Рецепт">
-          <select
-            value={form.recipeId}
-            className="field"
-            onChange={(e) => handleRecipeChange(Number(e.target.value))}
+      <Page>
+        <BackLink to="/menu-plans/$menuPlanId" params={{ menuPlanId }}>
+          К плану
+        </BackLink>
+        <PageHeader
+          title={isEdit ? 'Изменить блюдо' : 'Добавить блюдо'}
+          description="Выберите рецепт, приём пищи и число порций."
+        />
+        <Card className="max-w-2xl">
+          <Field label="Рецепт">
+            <select
+              value={form.recipeId}
+              className="field"
+              onChange={(e) => handleRecipeChange(Number(e.target.value))}
+            >
+              {(data as Recipe[]).map((recipe) => {
+                return (
+                  <option key={recipe.id} value={recipe.id} disabled={!isRecipeComplete(recipe)}>
+                    {recipeOptionLabel(recipe)}
+                  </option>
+                );
+              })}
+            </select>
+          </Field>
+          <Field label="Тип питания">
+            <select
+              value={form.mealType}
+              className="field"
+              onChange={(e) => setForm({ ...form, mealType: e.target.value as MealType })}
+            >
+              <option value={MealType.BREAKFAST}>Завтрак</option>
+              <option value={MealType.LUNCH}>Обед</option>
+              <option value={MealType.DINNER}>Ужин</option>
+            </select>
+          </Field>
+          <Field
+            label="Количество порций"
+            hint="Подставляется из «Сервировка по умолчанию» рецепта; можно изменить."
           >
-            {data.map(({ name, id }: { name: string; id: number }) => {
-              return (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              );
-            })}
-          </select>
-        </Field>
-        <Field label="Тип питания">
-          <select
-            value={form.mealType}
-            className="field"
-            onChange={(e) => setForm({ ...form, mealType: e.target.value as MealType })}
+            <input
+              type="number"
+              min={1}
+              step={1}
+              value={form.servings}
+              className="field"
+              onChange={(e) => setForm({ ...form, servings: Number(e.target.value) })}
+            />
+          </Field>
+          {selectedRecipe && !selectedRecipeReady ? (
+            <p className="mt-3 text-sm text-clay-600">
+              У этого рецепта нет состава или веса брутто, поэтому его нельзя добавить в план.
+            </p>
+          ) : null}
+          {mutation.isError ? (
+            <p className="mt-3 text-sm text-clay-600">
+              {(mutation.error as Error)?.message || 'Не удалось сохранить'}
+            </p>
+          ) : null}
+          <Button
+            onClick={handleSubmit}
+            className="mt-6"
+            disabled={
+              !hydrated ||
+              form.recipeId < 1 ||
+              form.servings < 1 ||
+              mutation.isPending ||
+              !selectedRecipeReady
+            }
           >
-            <option value={MealType.BREAKFAST}>Завтрак</option>
-            <option value={MealType.LUNCH}>Обед</option>
-            <option value={MealType.DINNER}>Ужин</option>
-          </select>
-        </Field>
-        <Field
-          label="Количество порций"
-          hint="Подставляется из «Сервировка по умолчанию» рецепта; можно изменить."
-        >
-          <input
-            type="number"
-            min={1}
-            step={1}
-            value={form.servings}
-            className="field"
-            onChange={(e) => setForm({ ...form, servings: Number(e.target.value) })}
-          />
-        </Field>
-        {mutation.isError ? (
-          <p className="mt-3 text-sm text-clay-600">
-            {(mutation.error as Error)?.message || 'Не удалось сохранить'}
-          </p>
-        ) : null}
-        <Button
-          onClick={handleSubmit}
-          className="mt-6"
-          disabled={!hydrated || form.recipeId < 1 || form.servings < 1 || mutation.isPending}
-        >
-          {mutation.isPending ? 'Сохраняем…' : isEdit ? 'Сохранить' : 'Добавить'}
-        </Button>
-      </Card>
-    </Page>
+            {mutation.isPending ? 'Сохраняем…' : isEdit ? 'Сохранить' : 'Добавить'}
+          </Button>
+        </Card>
+      </Page>
     </RequireAuth>
   );
 }

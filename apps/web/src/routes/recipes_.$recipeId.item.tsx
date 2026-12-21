@@ -105,74 +105,74 @@ function RecipeItemPage() {
 
   return (
     <RequireAuth>
-    <Page>
-      <BackLink to="/recipes/$recipeId" params={{ recipeId }}>
-        К рецепту
-      </BackLink>
-      <PageHeader
-        title={isEdit ? 'Изменить ингредиент' : 'Добавить ингредиент'}
-        description="Укажите продукт, вес брутто и обработку."
-      />
-      <Card className="max-w-2xl">
-        <Field label="Ингредиент">
-          <select
-            value={form.ingredientId}
-            className="field"
-            onChange={(e) => setForm({ ...form, ingredientId: Number(e.target.value) })}
+      <Page>
+        <BackLink to="/recipes/$recipeId" params={{ recipeId }}>
+          К рецепту
+        </BackLink>
+        <PageHeader
+          title={isEdit ? 'Изменить ингредиент' : 'Добавить ингредиент'}
+          description="Укажите продукт, вес брутто и обработку."
+        />
+        <Card className="max-w-2xl">
+          <Field label="Ингредиент">
+            <select
+              value={form.ingredientId}
+              className="field"
+              onChange={(e) => setForm({ ...form, ingredientId: Number(e.target.value) })}
+            >
+              {ingredients.map(({ name, id }: { name: string; id: number }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Холодная обработка">
+            <select
+              className="field"
+              value={form.applyColdProcessing ? 1 : 0}
+              onChange={(e) => setForm({ ...form, applyColdProcessing: e.target.value === '1' })}
+            >
+              <option value={0}>Нет</option>
+              <option value={1}>Да</option>
+            </select>
+          </Field>
+          <Field label="Тип обработки">
+            <select
+              className="field"
+              value={form.processingTypeId}
+              onChange={(e) => setForm({ ...form, processingTypeId: Number(e.target.value) })}
+            >
+              <option value={1}>Варка</option>
+              <option value={2}>Жарка</option>
+              <option value={3}>Запекание</option>
+              <option value={4}>Нет обработки</option>
+            </select>
+          </Field>
+          <Field label="Масса брутто, г">
+            <input
+              type="number"
+              min={1}
+              step={1}
+              value={form.grossWeightG}
+              onChange={(e) => setForm({ ...form, grossWeightG: Number(e.target.value) })}
+              className="field"
+            />
+          </Field>
+          {mutation.isError ? (
+            <p className="mt-3 text-sm text-clay-600">
+              {(mutation.error as Error)?.message || 'Не удалось сохранить'}
+            </p>
+          ) : null}
+          <Button
+            onClick={handleSubmit}
+            className="mt-6"
+            disabled={mutation.isPending || form.ingredientId < 1 || form.grossWeightG < 1}
           >
-            {ingredients.map(({ name, id }: { name: string; id: number }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Холодная обработка">
-          <select
-            className="field"
-            value={form.applyColdProcessing ? 1 : 0}
-            onChange={(e) => setForm({ ...form, applyColdProcessing: e.target.value === '1' })}
-          >
-            <option value={0}>Нет</option>
-            <option value={1}>Да</option>
-          </select>
-        </Field>
-        <Field label="Тип обработки">
-          <select
-            className="field"
-            value={form.processingTypeId}
-            onChange={(e) => setForm({ ...form, processingTypeId: Number(e.target.value) })}
-          >
-            <option value={1}>Варка</option>
-            <option value={2}>Жарка</option>
-            <option value={3}>Запекание</option>
-            <option value={4}>Нет обработки</option>
-          </select>
-        </Field>
-        <Field label="Масса брутто, г">
-          <input
-            type="number"
-            min={0}
-            step={1}
-            value={form.grossWeightG}
-            onChange={(e) => setForm({ ...form, grossWeightG: Number(e.target.value) })}
-            className="field"
-          />
-        </Field>
-        {mutation.isError ? (
-          <p className="mt-3 text-sm text-clay-600">
-            {(mutation.error as Error)?.message || 'Не удалось сохранить'}
-          </p>
-        ) : null}
-        <Button
-          onClick={handleSubmit}
-          className="mt-6"
-          disabled={mutation.isPending || form.ingredientId < 1}
-        >
-          {mutation.isPending ? 'Сохраняем…' : isEdit ? 'Сохранить' : 'Добавить'}
-        </Button>
-      </Card>
-    </Page>
+            {mutation.isPending ? 'Сохраняем…' : isEdit ? 'Сохранить' : 'Добавить'}
+          </Button>
+        </Card>
+      </Page>
     </RequireAuth>
   );
 }

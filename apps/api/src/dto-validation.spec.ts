@@ -102,4 +102,20 @@ describe('DTO validation', () => {
     assert.equal(row.length > 0, true);
     assert.equal(login.length > 0, true);
   });
+
+  it('rejects a recipe row with zero brutto weight', async () => {
+    const zeroWeight = await errorsOf(AddRecipeIngredientDto, {
+      ingredientId: 1,
+      grossWeightG: 0,
+      processingTypeId: 4,
+    });
+    const valid = await errorsOf(AddRecipeIngredientDto, {
+      ingredientId: 1,
+      grossWeightG: 15,
+      processingTypeId: 4,
+    });
+
+    assert.equal(zeroWeight.length > 0, true);
+    assert.equal(valid.length, 0);
+  });
 });

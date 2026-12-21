@@ -1,15 +1,25 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { CreateMenuPlanDto } from '@/menu-plans/dto/create-menu-plan.dto';
 import { UpdateMenuPlanDto } from '@/menu-plans/dto/update-menu-plan.dto';
 import { AddMenuPlanItemDto } from '@/menu-plans/dto/add-menu-plan-item.dto';
 import { UpdateMenuPlanItemDto } from '@/menu-plans/dto/update-menu-plan-item.dto';
+import { incompleteRecipeMessage } from '@/recipes/recipe-completeness';
 
 const menuPlanInclude = {
   items: {
     include: {
       recipe: {
-        select: { id: true, name: true },
+        select: {
+          id: true,
+          name: true,
+          ingredients: {
+            select: {
+              grossWeightG: true,
+              ingredient: { select: { name: true } },
+            },
+          },
+        },
       },
     },
   },
@@ -62,6 +72,7 @@ export class MenuPlansService {
 
   async addMenuItem(menuPlanId: number, dto: AddMenuPlanItemDto) {
     await this.findOne(menuPlanId);
+    await this.assertRecipeReadyForPlan(dto.recipeId);
     return this.prismaService.menuPlanItem.create({
       data: { ...dto, menuPlanId },
     });
@@ -78,10 +89,7 @@ export class MenuPlansService {
     }
 
     if (dto.recipeId) {
-      const recipe = await this.prismaService.recipe.findUnique({ where: { id: dto.recipeId } });
-      if (!recipe) {
-        throw new NotFoundException(`Recipe with id ${dto.recipeId} not found`);
-      }
+      await this.assertRecipeReadyForPlan(dto.recipeId);
     }
 
     return this.prismaService.menuPlanItem.update({
@@ -99,5 +107,25 @@ export class MenuPlansService {
       throw new NotFoundException(`Menu plan item with id ${id} not found`);
     }
     return this.prismaService.menuPlanItem.delete({ where: { id } });
+  }
+
+  private async assertRecipeReadyForPlan(recipeId: number) {
+    const recipe = await this.prismaService.recipe.findUnique({
+      where: { id: recipeId },
+      include: {
+        ingredients: {
+          include: { ingredient: { select: { name: true } } },
+        },
+      },
+    });
+
+    if (!recipe) {
+      throw new NotFoundException(`Recipe with id ${recipeId} not found`);
+    }
+
+    const message = incompleteRecipeMessage(recipe);
+    if (message) {
+      throw new BadRequestException(message);
+    }
   }
 }

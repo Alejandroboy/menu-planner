@@ -33,7 +33,9 @@ export const SmallIngredient = ({
         {name}
       </Link>
       <div className="mt-2 grid gap-1 text-sm text-muted">
-        <div>{grossWeightG} г брутто</div>
+        <div className={grossWeightG >= 1 ? undefined : 'font-semibold text-clay-600'}>
+          {grossWeightG >= 1 ? `${grossWeightG} г брутто` : 'Вес брутто не указан'}
+        </div>
         <div>{processingTypeHelper(processingTypeId)}</div>
         <div>Холодная обработка: {applyColdProcessing ? 'да' : 'нет'}</div>
       </div>

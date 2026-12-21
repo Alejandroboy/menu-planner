@@ -3,7 +3,13 @@ import { ShoppingItem } from '@/api/types';
 import { Card } from '@/components/ui';
 import { formatGrams, formatShoppingQuantity, pluralize } from '@/lib/format';
 
-export const ShoppingList = ({ menuPlanId }: { menuPlanId: number }) => {
+export const ShoppingList = ({
+  menuPlanId,
+  incompleteRecipes = [],
+}: {
+  menuPlanId: number;
+  incompleteRecipes?: string[];
+}) => {
   const { data, isLoading, error } = useShoppingList(menuPlanId);
 
   if (isLoading) {
@@ -39,6 +45,12 @@ export const ShoppingList = ({ menuPlanId }: { menuPlanId: number }) => {
           <p className="text-sm font-semibold">{formatGrams(totalGrams)}</p>
         ) : null}
       </div>
+      {incompleteRecipes.length > 0 ? (
+        <p className="mb-4 rounded-2xl border border-line bg-clay-50 px-4 py-3 text-sm text-clay-600">
+          В закупке не хватает веса у рецептов: {incompleteRecipes.join(', ')}. Заполните брутто в
+          составе, иначе список будет неполным.
+        </p>
+      ) : null}
       {items.length > 0 ? (
         <ul className="divide-y divide-line">
           {items.map((item: ShoppingItem) => (

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import { MenuPlansService } from './menu-plans.service';
@@ -63,5 +63,28 @@ describe('MenuPlansService', () => {
     });
 
     await assert.rejects(() => service.updateMenuItem(4, 18, { recipeId: 99 }), NotFoundException);
+  });
+
+  it('refuses to put a recipe with missing brutto weights into a plan', async () => {
+    const service = await createService({
+      menuPlan: { findUnique: async () => plan },
+      menuPlanItem: {
+        create: async () => {
+          throw new Error('should not create');
+        },
+      },
+      recipe: {
+        findUnique: async () => ({
+          id: 77,
+          name: 'Азу по-татарски',
+          ingredients: [{ grossWeightG: 0, ingredient: { name: 'Картофель' } }],
+        }),
+      },
+    });
+
+    await assert.rejects(
+      () => service.addMenuItem(4, { recipeId: 77, mealType: 'LUNCH', servings: 2 } as never),
+      BadRequestException,
+    );
   });
 });

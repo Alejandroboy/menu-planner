@@ -17,6 +17,7 @@ import {
   buttonClass,
 } from '@/components/ui';
 import { formatDate, pluralize } from '@/lib/format';
+import { incompletePlanRecipes } from '@/lib/recipe-completeness';
 import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/menu-plans/$menuPlanId')({
@@ -130,7 +131,10 @@ function MenuPlanPage() {
         </div>
       )}
 
-      <ShoppingList menuPlanId={Number(menuPlanId)} />
+      <ShoppingList
+        menuPlanId={Number(menuPlanId)}
+        incompleteRecipes={incompletePlanRecipes(plan.items.map((item) => item.recipe))}
+      />
     </Page>
   );
 }
@@ -156,10 +160,7 @@ function MealColumn({
       ) : (
         <ul className="mt-4 space-y-3">
           {items.map((item) => (
-            <li
-              key={item.id}
-              className="rounded-2xl border border-line bg-paper/70 p-3"
-            >
+            <li key={item.id} className="rounded-2xl border border-line bg-paper/70 p-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <SmallRecipe

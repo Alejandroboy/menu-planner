@@ -15,6 +15,7 @@ import {
   buttonClass,
 } from '@/components/ui';
 import { pluralize } from '@/lib/format';
+import { isRecipeComplete } from '@/lib/recipe-completeness';
 import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/recipes/')({
@@ -101,6 +102,9 @@ function RecipesPage() {
                       {ingredientCount}{' '}
                       {pluralize(ingredientCount, 'ингредиент', 'ингредиента', 'ингредиентов')}
                     </p>
+                    {isRecipeComplete(recipe) ? null : (
+                      <p className="mt-2 text-sm font-semibold text-clay-600">Нет веса брутто</p>
+                    )}
                   </Link>
                   {authenticated ? (
                     <DeleteButton

@@ -6,6 +6,7 @@ import { IconPlus } from '@/components/icons';
 import {
   BackLink,
   EmptyState,
+  InlineError,
   Page,
   PageHeader,
   Stat,
@@ -13,6 +14,7 @@ import {
   buttonClass,
 } from '@/components/ui';
 import { pluralize } from '@/lib/format';
+import { incompleteRecipeWarning } from '@/lib/recipe-completeness';
 import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/recipes/$recipeId')({
@@ -34,6 +36,7 @@ function RecipePage() {
 
   const recipe = data as Recipe;
   const ingredientCount = recipe.ingredients.length;
+  const completenessWarning = incompleteRecipeWarning(recipe);
 
   return (
     <Page>
@@ -54,6 +57,8 @@ function RecipePage() {
           ) : null
         }
       />
+
+      {completenessWarning ? <InlineError>{completenessWarning}</InlineError> : null}
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Stat label="Порция" value={recipe.portionWeightG ? `${recipe.portionWeightG} г` : '—'} />

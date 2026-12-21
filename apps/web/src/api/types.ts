@@ -14,6 +14,10 @@ export interface MenuPlanItem {
   recipe?: {
     id: number;
     name: string;
+    ingredients?: Array<{
+      grossWeightG: number;
+      ingredient?: { name: string };
+    }>;
   };
 }
 

@@ -9,7 +9,7 @@ export class AddRecipeIngredientDto {
 
   @Type(() => Number)
   @IsInt()
-  @Min(0)
+  @Min(1)
   grossWeightG: number;
 
   @IsBoolean()
