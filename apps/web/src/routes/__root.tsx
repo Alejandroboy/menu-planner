@@ -86,6 +86,15 @@ function RootComponent() {
                       >
                         Журнал
                       </Link>
+                      <Link
+                        to="/updates"
+                        className={cn(
+                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
+                          '[&.active]:bg-forest-600 [&.active]:text-cream',
+                        )}
+                      >
+                        Обновления
+                      </Link>
                     </>
                   ) : null}
                 </nav>

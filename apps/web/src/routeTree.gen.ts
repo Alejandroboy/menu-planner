@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as UsersRouteImport } from './routes/users'
+import { Route as UpdatesRouteImport } from './routes/updates'
 import { Route as ShoppingRouteImport } from './routes/shopping'
 import { Route as QualityRouteImport } from './routes/quality'
 import { Route as LoginRouteImport } from './routes/login'
@@ -34,6 +35,11 @@ import { Route as IngredientsIngredientIdUpdateRouteImport } from './routes/ingr
 const UsersRoute = UsersRouteImport.update({
   id: '/users',
   path: '/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UpdatesRoute = UpdatesRouteImport.update({
+  id: '/updates',
+  path: '/updates',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShoppingRoute = ShoppingRouteImport.update({
@@ -146,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
   '/shopping': typeof ShoppingRoute
+  '/updates': typeof UpdatesRoute
   '/users': typeof UsersRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
   '/shopping': typeof ShoppingRoute
+  '/updates': typeof UpdatesRoute
   '/users': typeof UsersRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
   '/shopping': typeof ShoppingRoute
+  '/updates': typeof UpdatesRoute
   '/users': typeof UsersRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
@@ -218,6 +227,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/quality'
     | '/shopping'
+    | '/updates'
     | '/users'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/quality'
     | '/shopping'
+    | '/updates'
     | '/users'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
@@ -264,6 +275,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/quality'
     | '/shopping'
+    | '/updates'
     | '/users'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
@@ -288,6 +300,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   QualityRoute: typeof QualityRoute
   ShoppingRoute: typeof ShoppingRoute
+  UpdatesRoute: typeof UpdatesRoute
   UsersRoute: typeof UsersRoute
   IngredientsIngredientIdRoute: typeof IngredientsIngredientIdRoute
   IngredientsNewRoute: typeof IngredientsNewRoute
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/users'
       preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/updates': {
+      id: '/updates'
+      path: '/updates'
+      fullPath: '/updates'
+      preLoaderRoute: typeof UpdatesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shopping': {
@@ -464,6 +484,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   QualityRoute: QualityRoute,
   ShoppingRoute: ShoppingRoute,
+  UpdatesRoute: UpdatesRoute,
   UsersRoute: UsersRoute,
   IngredientsIngredientIdRoute: IngredientsIngredientIdRoute,
   IngredientsNewRoute: IngredientsNewRoute,
