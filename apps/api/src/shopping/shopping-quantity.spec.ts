@@ -26,6 +26,9 @@ describe('calculateShoppingList', () => {
         quantity: 3.74,
         gramsPerUnit: 1000,
         unit: 'кг.',
+        packs: null,
+        packName: null,
+        supplier: null,
       },
     ]);
   });
@@ -92,8 +95,36 @@ describe('calculateShoppingList', () => {
         quantity: 0.124,
         gramsPerUnit: 1000,
         unit: 'кг.',
+        packs: null,
+        packName: null,
+        supplier: null,
       },
     ]);
+  });
+
+  it('rounds packs up when a product is bought by pack', () => {
+    const lines = calculateShoppingList([
+      {
+        servings: 1,
+        ingredients: [
+          {
+            ingredientId: 14,
+            grossWeightG: 600,
+            gramsPerUnit: 50,
+            name: 'Яйцо куриное',
+            unit: 'шт.',
+            packName: 'десяток',
+            packSize: 10,
+            supplier: 'Ферма',
+          },
+        ],
+      },
+    ]);
+
+    assert.equal(lines[0]?.quantity, 12);
+    assert.equal(lines[0]?.packs, 2);
+    assert.equal(lines[0]?.packName, 'десяток');
+    assert.equal(lines[0]?.supplier, 'Ферма');
   });
 
   it('converts grams to product units the way Access divided by Гр/ед', () => {

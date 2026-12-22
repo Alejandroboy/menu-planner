@@ -18,6 +18,10 @@ describe('weekRange', () => {
     assert.deepEqual(weekRange('2026-12-27'), { from: '2026-12-21', to: '2026-12-27' });
   });
 
+  it('starts the week on Sunday when asked', () => {
+    assert.deepEqual(weekRange('2026-12-23', 0), { from: '2026-12-20', to: '2026-12-26' });
+  });
+
   it('lists Monday through Sunday for a week start', () => {
     assert.deepEqual(weekDays('2026-12-21'), [
       '2026-12-21',

@@ -17,6 +17,7 @@ export function configureApp(app: INestApplication, options: { swagger?: boolean
   }
 
   app.setGlobalPrefix('api');
+  (app as NestExpressApplication).useBodyParser('json', { limit: '5mb' });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

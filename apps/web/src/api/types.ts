@@ -2,6 +2,7 @@ export interface MenuPlan {
   id: number;
   name: string;
   date: string;
+  archived?: boolean;
   items: MenuPlanItem[];
 }
 
@@ -9,7 +10,7 @@ export interface MenuPlanItem {
   id: number;
   menuPlanId: number;
   recipeId: number;
-  mealType: 'BREAKFAST' | 'LUNCH' | 'DINNER' | null;
+  mealType: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK' | null;
   servings: number;
   recipe?: {
     id: number;
@@ -48,6 +49,7 @@ export interface RecipeIngredient {
   processingType?: {
     id: number;
     name: string;
+    yieldKind?: YieldKind;
   };
 }
 
@@ -57,10 +59,33 @@ export interface Unit {
   gramsPerUnit: number | null;
 }
 
+export type YieldKind = 'NONE' | 'BOIL' | 'FRY' | 'BAKE';
+
 export interface ProcessingType {
   id: number;
   name: string;
+  yieldKind: YieldKind;
 }
+
+export interface Supplier {
+  id: number;
+  name: string;
+  note?: string | null;
+  _count?: { ingredients: number };
+}
+
+export interface KitchenSettings {
+  id: number;
+  name: string;
+  weekStartsOn: number;
+  catalogPublic: boolean;
+  breakfastLabel: string;
+  lunchLabel: string;
+  dinnerLabel: string;
+  snackLabel: string;
+  snackEnabled: boolean;
+}
+
 export interface Ingredient {
   id: number;
   name?: string;
@@ -70,6 +95,10 @@ export interface Ingredient {
   lossFry?: number;
   lossBoil?: number;
   lossBake?: number;
+  supplierId?: number | null;
+  packName?: string | null;
+  packSize?: number | null;
+  supplier?: Supplier | null;
   unit: {
     id: number;
     name: string;
@@ -83,6 +112,9 @@ export interface ShoppingItem {
   gramsPerUnit: number;
   name: string;
   unit: string;
+  packs?: number | null;
+  packName?: string | null;
+  supplier?: string | null;
 }
 
 export enum MutationType {
@@ -96,4 +128,5 @@ export enum MealType {
   BREAKFAST = 'BREAKFAST',
   LUNCH = 'LUNCH',
   DINNER = 'DINNER',
+  SNACK = 'SNACK',
 }

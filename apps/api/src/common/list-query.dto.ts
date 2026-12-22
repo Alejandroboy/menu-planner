@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class ListQueryDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
@@ -20,6 +20,10 @@ export class ListQueryDto {
   @IsInt()
   @Min(0)
   offset?: number;
+
+  @IsOptional()
+  @IsIn(['true', 'false', 'all'])
+  archived?: 'true' | 'false' | 'all';
 }
 
 export function wantsPage(query: ListQueryDto) {

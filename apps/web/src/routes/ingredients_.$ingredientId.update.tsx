@@ -37,6 +37,9 @@ function IngredientUpdatePage() {
           lossBoil={data?.lossBoil}
           unitId={data?.unitId}
           gramsPerUnit={data?.gramsPerUnit}
+          supplierId={data?.supplierId}
+          packName={data?.packName}
+          packSize={data?.packSize}
         />
       </Card>
     </Page>

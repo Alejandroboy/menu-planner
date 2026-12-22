@@ -8,6 +8,8 @@ import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '
 import { SearchableSelect } from '@/components/searchable-select';
 import { RequireAuth } from '@/components/require-auth';
 import { isRecipeComplete, recipeOptionLabel } from '@/lib/recipe-completeness';
+import { DEFAULT_SETTINGS, useSettings } from '@/api/use-settings.hook';
+import { mealLabels, mealOrder } from '@/lib/meal-labels';
 
 type ItemSearch = {
   menuPlanItemId?: number;
@@ -34,6 +36,9 @@ function MenuPlanItemPage() {
     isLoading: planLoading,
     error: planError,
   } = useMenuPlan(Number(menuPlanId));
+  const settings = useSettings().data ?? DEFAULT_SETTINGS;
+  const labels = mealLabels(settings);
+  const meals = mealOrder(settings);
   const mutation = useMenuPlanItem(
     isEdit ? MutationType.UPDATE : MutationType.ADD,
     Number(menuPlanId),
@@ -153,9 +158,11 @@ function MenuPlanItemPage() {
                 setForm((current) => ({ ...current, mealType: e.target.value as MealType }))
               }
             >
-              <option value={MealType.BREAKFAST}>Завтрак</option>
-              <option value={MealType.LUNCH}>Обед</option>
-              <option value={MealType.DINNER}>Ужин</option>
+              {meals.map((mealType) => (
+                <option key={mealType} value={mealType}>
+                  {labels[mealType]}
+                </option>
+              ))}
             </select>
           </Field>
           <Field

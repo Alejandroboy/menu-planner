@@ -17,6 +17,9 @@ import {
 import { formatDate, pluralize } from '@/lib/format';
 import { CATALOG_PAGE_SIZE, pageCount } from '@/lib/list-page';
 import { useAuth } from '@/auth';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/api/client';
+import { Button, Field } from '@/components/ui';
 
 export const Route = createFileRoute('/menu-plans/')({
   component: MenuPlansPage,
@@ -24,12 +27,33 @@ export const Route = createFileRoute('/menu-plans/')({
 
 function MenuPlansPage() {
   const mutation = useDeleteMenuPlan();
-  const { canWrite } = useAuth();
+  const queryClient = useQueryClient();
+  const { canWrite, isAdmin } = useAuth();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
+  const [archived, setArchived] = useState(false);
+  const [archiveBefore, setArchiveBefore] = useState('');
   const limit = CATALOG_PAGE_SIZE;
   const offset = (page - 1) * limit;
-  const { data, isLoading, error } = useMenuPlanPage({ q: query, offset, limit });
+  const { data, isLoading, error } = useMenuPlanPage({
+    q: query,
+    offset,
+    limit,
+    archived: archived ? 'true' : 'false',
+  });
+  const archiveMutation = useMutation({
+    mutationFn: ({ id, next }: { id: number; next: boolean }) =>
+      api.patch(`/menu-plans/${id}`, { archived: next }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['menu-plans'] });
+    },
+  });
+  const archiveBeforeMutation = useMutation({
+    mutationFn: () => api.post('/menu-plans/archive-before', { date: archiveBefore }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['menu-plans'] });
+    },
+  });
 
   const plans = data?.items ?? [];
   const total = data?.total ?? 0;
@@ -58,6 +82,47 @@ function MenuPlansPage() {
           ) : null
         }
       />
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Button
+          variant={archived ? 'secondary' : 'primary'}
+          onClick={() => {
+            setArchived(false);
+            setPage(1);
+          }}
+        >
+          Активные
+        </Button>
+        <Button
+          variant={archived ? 'primary' : 'secondary'}
+          onClick={() => {
+            setArchived(true);
+            setPage(1);
+          }}
+        >
+          Архив
+        </Button>
+      </div>
+
+      {isAdmin && !archived ? (
+        <div className="mb-4 flex flex-wrap items-end gap-2">
+          <Field label="Архивировать планы старше">
+            <input
+              className="field"
+              type="date"
+              value={archiveBefore}
+              onChange={(event) => setArchiveBefore(event.target.value)}
+            />
+          </Field>
+          <Button
+            variant="secondary"
+            disabled={!archiveBefore || archiveBeforeMutation.isPending}
+            onClick={() => archiveBeforeMutation.mutate()}
+          >
+            В архив
+          </Button>
+        </div>
+      ) : null}
 
       <SearchField
         value={query}
@@ -109,11 +174,21 @@ function MenuPlansPage() {
                       </p>
                     </Link>
                     {canWrite ? (
-                      <DeleteButton
-                        label={`Удалить план ${plan.name}`}
-                        confirmMessage={`Удалить план «${plan.name}»?`}
-                        onDelete={() => mutation.mutate({ id: plan.id })}
-                      />
+                      <div className="flex flex-col items-end gap-2">
+                        <Button
+                          variant="secondary"
+                          onClick={() =>
+                            archiveMutation.mutate({ id: plan.id, next: !plan.archived })
+                          }
+                        >
+                          {plan.archived ? 'Вернуть' : 'В архив'}
+                        </Button>
+                        <DeleteButton
+                          label={`Удалить план ${plan.name}`}
+                          confirmMessage={`Удалить план «${plan.name}»?`}
+                          onDelete={() => mutation.mutate({ id: plan.id })}
+                        />
+                      </div>
                     ) : null}
                   </article>
                 </li>

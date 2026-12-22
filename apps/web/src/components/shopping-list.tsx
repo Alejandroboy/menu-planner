@@ -169,6 +169,10 @@ export const ShoppingList = ({
                     </span>
                     <span className="text-sm text-muted">
                       {formatShoppingQuantity(item.quantity, item.unit)}
+                      {item.packs && item.packName
+                        ? ` · ${item.packs} ${item.packName}`
+                        : ''}
+                      {item.supplier ? ` · ${item.supplier}` : ''}
                     </span>
                   </label>
                 ) : (
@@ -176,6 +180,10 @@ export const ShoppingList = ({
                     <span className="font-medium">{item.name}</span>
                     <span className="text-sm text-muted">
                       {formatShoppingQuantity(item.quantity, item.unit)}
+                      {item.packs && item.packName
+                        ? ` · ${item.packs} ${item.packName}`
+                        : ''}
+                      {item.supplier ? ` · ${item.supplier}` : ''}
                     </span>
                   </div>
                 )}

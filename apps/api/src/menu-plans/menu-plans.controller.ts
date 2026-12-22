@@ -8,6 +8,7 @@ import { AddMenuPlanItemDto } from '@/menu-plans/dto/add-menu-plan-item.dto';
 import { UpdateMenuPlanItemDto } from '@/menu-plans/dto/update-menu-plan-item.dto';
 import { DuplicateMenuPlanDto } from '@/menu-plans/dto/duplicate-menu-plan.dto';
 import { ScaleMenuPlanServingsDto } from '@/menu-plans/dto/scale-menu-plan-servings.dto';
+import { ArchiveBeforeDto } from '@/menu-plans/dto/archive-before.dto';
 
 @ApiTags('menu-plans')
 @Controller('menu-plans')
@@ -17,6 +18,11 @@ export class MenuPlansController {
   @Get()
   findAll(@Query() query: ListQueryDto) {
     return this.menuPlansService.findAll(query);
+  }
+
+  @Post('archive-before')
+  archiveBefore(@Body() dto: ArchiveBeforeDto) {
+    return this.menuPlansService.archiveBefore(dto.date);
   }
 
   @Get(':id')

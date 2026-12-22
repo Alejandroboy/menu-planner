@@ -9,6 +9,7 @@ import { formatDate, pluralize, toDateInputValue } from '@/lib/format';
 import { incompletePlanRecipes } from '@/lib/recipe-completeness';
 import { sortPlansByDateDesc } from '@/lib/plan-sort';
 import { defaultShoppingWeekDate, weekRange } from '@/lib/week-range';
+import { DEFAULT_SETTINGS, useSettings } from '@/api/use-settings.hook';
 
 export const Route = createFileRoute('/shopping')({
   component: ShoppingPage,
@@ -24,18 +25,20 @@ function todayInputValue() {
 
 function ShoppingPage() {
   const plansQuery = useMenuPlans();
+  const settings = useSettings().data ?? DEFAULT_SETTINGS;
+  const weekStartsOn = settings.weekStartsOn;
   const [mode, setMode] = useState<'plans' | 'week'>('week');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [weekDate, setWeekDate] = useState(todayInputValue());
   const [weekDateReady, setWeekDateReady] = useState(false);
-  const range = weekRange(weekDate);
+  const range = weekRange(weekDate, weekStartsOn);
 
   const plans = useMemo(
     () => sortPlansByDateDesc((plansQuery.data ?? []) as MenuPlan[]),
     [plansQuery.data],
   );
   const today = todayInputValue();
-  const currentWeek = weekRange(today);
+  const currentWeek = weekRange(today, weekStartsOn);
   const currentWeekHasPlans = plans.some((plan) => {
     const date = toDateInputValue(plan.date);
     return date >= currentWeek.from && date <= currentWeek.to;
@@ -50,6 +53,7 @@ function ShoppingPage() {
       defaultShoppingWeekDate(
         plans.map((plan) => plan.date),
         todayInputValue(),
+        weekStartsOn,
       ),
     );
     setWeekDateReady(true);

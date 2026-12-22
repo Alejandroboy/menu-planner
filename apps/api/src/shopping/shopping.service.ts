@@ -13,7 +13,7 @@ const shoppingPlanInclude = {
       recipe: {
         include: {
           ingredients: {
-            include: { ingredient: { include: { unit: true } } },
+            include: { ingredient: { include: { unit: true, supplier: true } } },
           },
         },
       },
@@ -29,11 +29,14 @@ type ShoppingPlan = {
       ingredients: Array<{
         ingredientId: number;
         grossWeightG: number;
-        ingredient: {
-          name: string;
-          gramsPerUnit: number;
-          unit: { name: string };
-        };
+          ingredient: {
+            name: string;
+            gramsPerUnit: number;
+            unit: { name: string };
+            packName: string | null;
+            packSize: number | null;
+            supplier: { name: string } | null;
+          };
       }>;
     };
   }>;
@@ -80,6 +83,7 @@ export class ShoppingService {
         })
       : await this.prismaService.menuPlan.findMany({
           where: {
+            archived: false,
             date: {
               gte: new Date(`${query.from}T00:00:00.000Z`),
               lte: new Date(`${query.to}T00:00:00.000Z`),
@@ -117,6 +121,9 @@ export class ShoppingService {
           gramsPerUnit: row.ingredient.gramsPerUnit,
           name: row.ingredient.name,
           unit: row.ingredient.unit.name,
+          packName: row.ingredient.packName,
+          packSize: row.ingredient.packSize,
+          supplier: row.ingredient.supplier?.name ?? null,
         })),
       })),
     );

@@ -8,10 +8,14 @@ import {
 import { AuthService } from '@/auth/auth.service';
 import { AuthenticatedRequest } from '@/auth/auth.types';
 import { canWriteCatalog, isAdmin } from '@/auth/roles';
+import { SettingsService } from '@/settings/settings.service';
 
 @Injectable()
 export class SessionAuthGuard implements CanActivate {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly settingsService: SettingsService,
+  ) {}
 
   async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
@@ -26,6 +30,14 @@ export class SessionAuthGuard implements CanActivate {
       return true;
     }
 
+    if (
+      method === 'GET' &&
+      this.isCatalogRead(path) &&
+      (await this.settingsService.isCatalogPublic())
+    ) {
+      return true;
+    }
+
     const session = await this.authService.getSession(request);
     if (!session) {
       throw new UnauthorizedException('Нужно войти, чтобы открыть кухню');
@@ -34,7 +46,7 @@ export class SessionAuthGuard implements CanActivate {
     request.user = session.user;
     request.sessionId = session.id;
 
-    if (this.isAdminPath(path) && !isAdmin(session.user.role)) {
+    if (this.isAdminPath(method, path) && !isAdmin(session.user.role)) {
       throw new ForbiddenException('Это действие доступно только админу');
     }
 
@@ -53,21 +65,58 @@ export class SessionAuthGuard implements CanActivate {
     if (rawPath.startsWith('/api/docs') || path.startsWith('/docs')) {
       return true;
     }
-    if (method === 'GET' && (path === '/auth/session' || path === '/health')) {
+    if (method === 'GET' && (path === '/auth/session' || path === '/health' || path === '/settings')) {
       return true;
     }
-    if (method === 'POST' && (path === '/auth/login' || path === '/auth/logout')) {
+    if (method === 'GET' && path === '/invites/preview') {
+      return true;
+    }
+    if (
+      method === 'POST' &&
+      (path === '/auth/login' || path === '/auth/logout' || path === '/invites/accept')
+    ) {
       return true;
     }
     return false;
   }
 
-  private isAdminPath(path: string) {
+  private isCatalogRead(path: string) {
+    return (
+      path === '/recipes' ||
+      path.startsWith('/recipes/') ||
+      path === '/ingredients' ||
+      path.startsWith('/ingredients/') ||
+      path === '/menu-plans' ||
+      path.startsWith('/menu-plans/') ||
+      path === '/units' ||
+      path === '/processing-types' ||
+      path === '/suppliers' ||
+      path.startsWith('/suppliers/') ||
+      path === '/shopping' ||
+      path.startsWith('/shopping/')
+    );
+  }
+
+  private isAdminPath(method: string, path: string) {
+    if (path === '/settings') {
+      return method !== 'GET' && method !== 'HEAD';
+    }
+    if (
+      path === '/units' ||
+      path.startsWith('/units/') ||
+      path === '/processing-types' ||
+      path.startsWith('/processing-types/')
+    ) {
+      return method !== 'GET' && method !== 'HEAD';
+    }
     return (
       path === '/users' ||
       path.startsWith('/users/') ||
       path === '/audit' ||
-      path.startsWith('/audit/')
+      path.startsWith('/audit/') ||
+      path === '/invites' ||
+      (path.startsWith('/invites/') && path !== '/invites/preview' && path !== '/invites/accept') ||
+      path === '/backup'
     );
   }
 

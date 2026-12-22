@@ -5,8 +5,10 @@ import { AuthService } from '@/auth/auth.service';
 import { SessionAuthGuard } from '@/auth/auth.guard';
 import { LoginAttemptLimiter, PrismaAttemptStore } from '@/auth/login-attempt-limiter';
 import { PrismaService } from '@/prisma/prisma.service';
+import { SettingsModule } from '@/settings/settings.module';
 
 @Module({
+  imports: [SettingsModule],
   controllers: [AuthController],
   providers: [
     AuthService,

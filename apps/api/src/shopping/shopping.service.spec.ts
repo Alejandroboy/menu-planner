@@ -57,6 +57,9 @@ describe('ShoppingService', () => {
         quantity: 3.74,
         gramsPerUnit: 1000,
         unit: 'кг.',
+        packs: null,
+        packName: null,
+        supplier: null,
       },
     ]);
   });
@@ -97,6 +100,9 @@ describe('ShoppingService', () => {
         quantity: 0.5,
         gramsPerUnit: 1000,
         unit: 'кг.',
+        packs: null,
+        packName: null,
+        supplier: null,
       },
     ]);
   });

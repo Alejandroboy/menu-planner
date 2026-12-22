@@ -33,7 +33,15 @@ export function formatShoppingListText({
 }: {
   planName?: string;
   planDate?: string;
-  items: Array<{ name: string; grams: number; quantity: number; unit: string }>;
+  items: Array<{
+    name: string;
+    grams: number;
+    quantity: number;
+    unit: string;
+    packs?: number | null;
+    packName?: string | null;
+    supplier?: string | null;
+  }>;
   incompleteRecipes?: string[];
 }): string {
   const lines: string[] = [];
@@ -51,7 +59,10 @@ export function formatShoppingListText({
   lines.push('Список покупок');
 
   for (const item of items) {
-    lines.push(`${item.name} — ${formatShoppingQuantity(item.quantity, item.unit)}`);
+    const pack =
+      item.packs && item.packName ? `, ${item.packs} ${item.packName}` : '';
+    const supplier = item.supplier ? `, ${item.supplier}` : '';
+    lines.push(`${item.name} — ${formatShoppingQuantity(item.quantity, item.unit)}${pack}${supplier}`);
   }
 
   if (items.length > 0) {

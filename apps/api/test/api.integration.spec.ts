@@ -387,6 +387,70 @@ describe('API integration', () => {
     assert.equal(users.status, 403);
   });
 
+  it('lets the admin manage directories, archive, invites and backup', async () => {
+    const unit = await agent.post('/api/units').send({ name: `${stamp}-пучок`, gramsPerUnit: null });
+    assert.equal(unit.status, 201);
+
+    const processing = await agent
+      .post('/api/processing-types')
+      .send({ name: `${stamp}-тушение`, yieldKind: 'BOIL' });
+    assert.equal(processing.status, 201);
+
+    const supplier = await agent.post('/api/suppliers').send({ name: `${stamp}-ферма` });
+    assert.equal(supplier.status, 201);
+
+    const settings = await agent.get('/api/settings');
+    assert.equal(settings.status, 200);
+    assert.equal(settings.body.catalogPublic, false);
+
+    const invite = await agent.post('/api/invites').send({ role: 'COOK', days: 2 });
+    assert.equal(invite.status, 201);
+    assert.equal(typeof invite.body.token, 'string');
+
+    const preview = await request(app.getHttpServer())
+      .get('/api/invites/preview')
+      .query({ token: invite.body.token });
+    assert.equal(preview.status, 200);
+    assert.equal(preview.body.role, 'COOK');
+
+    const accepted = await request(app.getHttpServer()).post('/api/invites/accept').send({
+      token: invite.body.token,
+      username: `${stamp}-cook`,
+      password: 'cook-pass',
+    });
+    assert.equal(accepted.status, 201);
+
+    const plan = await agent.post('/api/menu-plans').send({
+      name: `${stamp}-архив`,
+      date: '2020-01-01',
+    });
+    const archived = await agent.patch(`/api/menu-plans/${plan.body.id}`).send({ archived: true });
+    assert.equal(archived.status, 200);
+    assert.equal(archived.body.archived, true);
+
+    const active = await agent.get('/api/menu-plans');
+    assert.equal(
+      active.body.some((item: { id: number }) => item.id === plan.body.id),
+      false,
+    );
+    const archiveList = await agent.get('/api/menu-plans').query({ archived: 'true' });
+    assert.equal(
+      archiveList.body.some((item: { id: number }) => item.id === plan.body.id),
+      true,
+    );
+
+    const backup = await agent.get('/api/backup');
+    assert.equal(backup.status, 200);
+    assert.equal(backup.body.version, 1);
+    const merged = await agent.post('/api/backup').send({ backup: backup.body, mode: 'merge' });
+    assert.equal(merged.status, 201);
+
+    assert.equal((await agent.delete(`/api/menu-plans/${plan.body.id}`)).status, 200);
+    assert.equal((await agent.delete(`/api/processing-types/${processing.body.id}`)).status, 200);
+    assert.equal((await agent.delete(`/api/units/${unit.body.id}`)).status, 200);
+    assert.equal((await agent.delete(`/api/suppliers/${supplier.body.id}`)).status, 200);
+  });
+
   it('revokes a session on logout', async () => {
     const isolated = request.agent(app.getHttpServer());
     const login = await isolated.post('/api/auth/login').send({ username: 'admin', password });

@@ -3,7 +3,9 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useIngredients } from '@/api/use-ingredients.hook';
 import { useMenuPlans } from '@/api/use-menu-plans.hook';
 import { useRecipes } from '@/api/use-recipes.hook';
-import { MealType, MenuPlan } from '@/api/types';
+import { MenuPlan } from '@/api/types';
+import { DEFAULT_SETTINGS, useSettings } from '@/api/use-settings.hook';
+import { mealLabels } from '@/lib/meal-labels';
 import {
   Button,
   Card,
@@ -16,10 +18,10 @@ import {
 import { formatDate, pluralize, toDateInputValue } from '@/lib/format';
 import { incompletePlanRecipes } from '@/lib/recipe-completeness';
 import {
-  WEEKDAY_LABELS,
   defaultShoppingWeekDate,
   shiftDateInput,
   weekDays,
+  weekdayLabels,
   weekRange,
 } from '@/lib/week-range';
 import { useAuth } from '@/auth';
@@ -27,12 +29,6 @@ import { useAuth } from '@/auth';
 export const Route = createFileRoute('/')({
   component: MainPage,
 });
-
-const mealLabels: Record<MealType, string> = {
-  [MealType.BREAKFAST]: 'Завтрак',
-  [MealType.LUNCH]: 'Обед',
-  [MealType.DINNER]: 'Ужин',
-};
 
 function todayInputValue() {
   const now = new Date();
@@ -47,13 +43,17 @@ function MainPage() {
   const recipes = useRecipes();
   const ingredients = useIngredients();
   const { canWrite } = useAuth();
+  const settings = useSettings().data ?? DEFAULT_SETTINGS;
+  const labels = mealLabels(settings);
+  const weekStartsOn = settings.weekStartsOn;
   const [weekDate, setWeekDate] = useState(todayInputValue());
   const [weekDateReady, setWeekDateReady] = useState(false);
 
   const plans = (plansQuery.data ?? []) as MenuPlan[];
   const today = todayInputValue();
-  const range = weekRange(weekDate);
+  const range = weekRange(weekDate, weekStartsOn);
   const days = weekDays(range.from);
+  const dayLabels = weekdayLabels(weekStartsOn);
 
   useEffect(() => {
     if (weekDateReady || !plansQuery.isSuccess) {
@@ -64,6 +64,7 @@ function MainPage() {
       defaultShoppingWeekDate(
         plans.map((plan) => plan.date),
         todayInputValue(),
+        weekStartsOn,
       ),
     );
     setWeekDateReady(true);
@@ -81,7 +82,7 @@ function MainPage() {
   const incompleteRecipes = incompletePlanRecipes(
     weekPlans.flatMap((plan) => plan.items.map((item) => item.recipe)),
   );
-  const currentWeek = weekRange(today);
+  const currentWeek = weekRange(today, weekStartsOn);
   const showingFallbackWeek =
     weekDateReady &&
     (range.from !== currentWeek.from || range.to !== currentWeek.to) &&
@@ -191,7 +192,7 @@ function MainPage() {
                 className={`h-full ${isToday ? 'border-forest-500 ring-2 ring-forest-100' : ''}`}
               >
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-clay-500">
-                  {WEEKDAY_LABELS[index]}
+                  {dayLabels[index]}
                 </p>
                 <p className="mt-1 font-display text-xl">{formatDate(`${date}T12:00:00.000Z`)}</p>
                 {dayPlans.length === 0 ? (
@@ -214,7 +215,7 @@ function MainPage() {
                         <ul className="mt-2 space-y-1 text-sm text-muted">
                           {plan.items.slice(0, 4).map((item) => (
                             <li key={item.id}>
-                              {item.mealType ? `${mealLabels[item.mealType]} · ` : ''}
+                              {item.mealType ? `${labels[item.mealType]} · ` : ''}
                               {item.recipe?.name ?? `Рецепт ${item.recipeId}`}
                             </li>
                           ))}

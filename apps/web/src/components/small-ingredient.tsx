@@ -27,6 +27,7 @@ export const SmallIngredient = ({
     grossWeightG: scaledGrossWeightG,
     applyColdProcessing,
     processingTypeId,
+    processingType,
     ingredient,
   });
 

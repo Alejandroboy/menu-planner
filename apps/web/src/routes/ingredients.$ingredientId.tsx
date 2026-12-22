@@ -50,6 +50,15 @@ function IngredientPage() {
         <Stat label="Жарка" value={ingredient.lossFry ?? '—'} />
         <Stat label="Варка" value={ingredient.lossBoil ?? '—'} />
         <Stat label="Запекание" value={ingredient.lossBake ?? '—'} />
+        <Stat label="Поставщик" value={ingredient.supplier?.name ?? '—'} />
+        <Stat
+          label="Фасовка"
+          value={
+            ingredient.packSize
+              ? `${ingredient.packSize} ${ingredient.unit?.name ?? ''} · ${ingredient.packName || 'упаковка'}`
+              : '—'
+          }
+        />
       </div>
     </Page>
   );

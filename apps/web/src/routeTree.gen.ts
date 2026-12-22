@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as UsersRouteImport } from './routes/users'
 import { Route as UpdatesRouteImport } from './routes/updates'
 import { Route as ShoppingRouteImport } from './routes/shopping'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as QualityRouteImport } from './routes/quality'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as JournalRouteImport } from './routes/journal'
+import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RecipesIndexRouteImport } from './routes/recipes.index'
@@ -24,6 +26,7 @@ import { Route as RecipesNewRouteImport } from './routes/recipes.new'
 import { Route as RecipesRecipeIdRouteImport } from './routes/recipes.$recipeId'
 import { Route as MenuPlansNewRouteImport } from './routes/menu-plans.new'
 import { Route as MenuPlansMenuPlanIdRouteImport } from './routes/menu-plans.$menuPlanId'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as IngredientsNewRouteImport } from './routes/ingredients.new'
 import { Route as IngredientsIngredientIdRouteImport } from './routes/ingredients.$ingredientId'
 import { Route as RecipesRecipeIdUpdateRouteImport } from './routes/recipes_.$recipeId.update'
@@ -47,6 +50,11 @@ const ShoppingRoute = ShoppingRouteImport.update({
   path: '/shopping',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QualityRoute = QualityRouteImport.update({
   id: '/quality',
   path: '/quality',
@@ -60,6 +68,11 @@ const LoginRoute = LoginRouteImport.update({
 const JournalRoute = JournalRouteImport.update({
   id: '/journal',
   path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CatalogRoute = CatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountRoute = AccountRouteImport.update({
@@ -107,6 +120,11 @@ const MenuPlansMenuPlanIdRoute = MenuPlansMenuPlanIdRouteImport.update({
   path: '/menu-plans/$menuPlanId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IngredientsNewRoute = IngredientsNewRouteImport.update({
   id: '/ingredients/new',
   path: '/ingredients/new',
@@ -148,14 +166,17 @@ const IngredientsIngredientIdUpdateRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/catalog': typeof CatalogRoute
   '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
+  '/settings': typeof SettingsRoute
   '/shopping': typeof ShoppingRoute
   '/updates': typeof UpdatesRoute
   '/users': typeof UsersRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/menu-plans/$menuPlanId': typeof MenuPlansMenuPlanIdRoute
   '/menu-plans/new': typeof MenuPlansNewRoute
   '/recipes/$recipeId': typeof RecipesRecipeIdRoute
@@ -172,14 +193,17 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/catalog': typeof CatalogRoute
   '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
+  '/settings': typeof SettingsRoute
   '/shopping': typeof ShoppingRoute
   '/updates': typeof UpdatesRoute
   '/users': typeof UsersRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/menu-plans/$menuPlanId': typeof MenuPlansMenuPlanIdRoute
   '/menu-plans/new': typeof MenuPlansNewRoute
   '/recipes/$recipeId': typeof RecipesRecipeIdRoute
@@ -197,14 +221,17 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/catalog': typeof CatalogRoute
   '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
+  '/settings': typeof SettingsRoute
   '/shopping': typeof ShoppingRoute
   '/updates': typeof UpdatesRoute
   '/users': typeof UsersRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/menu-plans/$menuPlanId': typeof MenuPlansMenuPlanIdRoute
   '/menu-plans/new': typeof MenuPlansNewRoute
   '/recipes/$recipeId': typeof RecipesRecipeIdRoute
@@ -223,14 +250,17 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/catalog'
     | '/journal'
     | '/login'
     | '/quality'
+    | '/settings'
     | '/shopping'
     | '/updates'
     | '/users'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
+    | '/invite/$token'
     | '/menu-plans/$menuPlanId'
     | '/menu-plans/new'
     | '/recipes/$recipeId'
@@ -247,14 +277,17 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
+    | '/catalog'
     | '/journal'
     | '/login'
     | '/quality'
+    | '/settings'
     | '/shopping'
     | '/updates'
     | '/users'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
+    | '/invite/$token'
     | '/menu-plans/$menuPlanId'
     | '/menu-plans/new'
     | '/recipes/$recipeId'
@@ -271,14 +304,17 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/account'
+    | '/catalog'
     | '/journal'
     | '/login'
     | '/quality'
+    | '/settings'
     | '/shopping'
     | '/updates'
     | '/users'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
+    | '/invite/$token'
     | '/menu-plans/$menuPlanId'
     | '/menu-plans/new'
     | '/recipes/$recipeId'
@@ -296,14 +332,17 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  CatalogRoute: typeof CatalogRoute
   JournalRoute: typeof JournalRoute
   LoginRoute: typeof LoginRoute
   QualityRoute: typeof QualityRoute
+  SettingsRoute: typeof SettingsRoute
   ShoppingRoute: typeof ShoppingRoute
   UpdatesRoute: typeof UpdatesRoute
   UsersRoute: typeof UsersRoute
   IngredientsIngredientIdRoute: typeof IngredientsIngredientIdRoute
   IngredientsNewRoute: typeof IngredientsNewRoute
+  InviteTokenRoute: typeof InviteTokenRoute
   MenuPlansMenuPlanIdRoute: typeof MenuPlansMenuPlanIdRoute
   MenuPlansNewRoute: typeof MenuPlansNewRoute
   RecipesRecipeIdRoute: typeof RecipesRecipeIdRoute
@@ -341,6 +380,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShoppingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/quality': {
       id: '/quality'
       path: '/quality'
@@ -360,6 +406,13 @@ declare module '@tanstack/react-router' {
       path: '/journal'
       fullPath: '/journal'
       preLoaderRoute: typeof JournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/catalog': {
+      id: '/catalog'
+      path: '/catalog'
+      fullPath: '/catalog'
+      preLoaderRoute: typeof CatalogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account': {
@@ -425,6 +478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenuPlansMenuPlanIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ingredients/new': {
       id: '/ingredients/new'
       path: '/ingredients/new'
@@ -480,14 +540,17 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  CatalogRoute: CatalogRoute,
   JournalRoute: JournalRoute,
   LoginRoute: LoginRoute,
   QualityRoute: QualityRoute,
+  SettingsRoute: SettingsRoute,
   ShoppingRoute: ShoppingRoute,
   UpdatesRoute: UpdatesRoute,
   UsersRoute: UsersRoute,
   IngredientsIngredientIdRoute: IngredientsIngredientIdRoute,
   IngredientsNewRoute: IngredientsNewRoute,
+  InviteTokenRoute: InviteTokenRoute,
   MenuPlansMenuPlanIdRoute: MenuPlansMenuPlanIdRoute,
   MenuPlansNewRoute: MenuPlansNewRoute,
   RecipesRecipeIdRoute: RecipesRecipeIdRoute,

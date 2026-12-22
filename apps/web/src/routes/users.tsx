@@ -29,6 +29,8 @@ function UsersPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserRole>('COOK');
+  const [inviteRole, setInviteRole] = useState<UserRole>('COOK');
+  const [inviteLink, setInviteLink] = useState('');
 
   const createMutation = useMutation({
     mutationFn: () => api.post('/users', { username, password, role }),
@@ -47,6 +49,29 @@ function UsersPage() {
   });
   const revokeMutation = useMutation({
     mutationFn: (id: number) => api.post(`/users/${id}/revoke-sessions`),
+  });
+  const invitesQuery = useQuery({
+    queryKey: ['invites'],
+    queryFn: () =>
+      api.get('/invites').then(
+        (response) =>
+          response.data as Array<{ id: number; role: UserRole; expiresAt: string }>,
+      ),
+    enabled: isAdmin,
+  });
+  const inviteMutation = useMutation({
+    mutationFn: () => api.post('/invites', { role: inviteRole, days: 7 }),
+    onSuccess: async (response) => {
+      const token = (response.data as { token: string }).token;
+      setInviteLink(`${window.location.origin}/invite/${token}`);
+      await queryClient.invalidateQueries({ queryKey: ['invites'] });
+    },
+  });
+  const revokeInviteMutation = useMutation({
+    mutationFn: (id: number) => api.delete(`/invites/${id}`),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['invites'] });
+    },
   });
 
   if (!isAdmin) {
@@ -119,6 +144,49 @@ function UsersPage() {
             Добавить
           </Button>
         </form>
+      </Card>
+
+      <Card className="mb-6 max-w-xl">
+        <h2 className="font-display text-2xl">Приглашение</h2>
+        <p className="mt-2 text-sm text-muted">
+          Ссылка действует 7 дней. Человек сам задаёт логин и пароль.
+        </p>
+        <Field label="Роль">
+          <select
+            className="field"
+            value={inviteRole}
+            onChange={(event) => setInviteRole(event.target.value as UserRole)}
+          >
+            {roles.map((item) => (
+              <option key={item} value={item}>
+                {roleLabel(item)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        {inviteMutation.isError ? (
+          <InlineError>{(inviteMutation.error as Error).message}</InlineError>
+        ) : null}
+        <Button className="mt-2" onClick={() => inviteMutation.mutate()} disabled={inviteMutation.isPending}>
+          Создать ссылку
+        </Button>
+        {inviteLink ? (
+          <p className="mt-3 break-all text-sm">
+            {inviteLink}
+          </p>
+        ) : null}
+        <ul className="mt-4 space-y-2">
+          {(invitesQuery.data ?? []).map((invite) => (
+            <li key={invite.id} className="flex items-center justify-between gap-2 text-sm">
+              <span>
+                {roleLabel(invite.role)} · до {new Date(invite.expiresAt).toLocaleDateString('ru-RU')}
+              </span>
+              <Button variant="secondary" onClick={() => revokeInviteMutation.mutate(invite.id)}>
+                Отозвать
+              </Button>
+            </li>
+          ))}
+        </ul>
       </Card>
 
       {updateMutation.isError ? (

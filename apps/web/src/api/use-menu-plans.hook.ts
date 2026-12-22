@@ -7,10 +7,16 @@ export function useMenuPlans() {
   return useQuery({
     queryKey: ['menu-plans'],
     queryFn: () => api.get(`/menu-plans`).then((r) => r.data),
+
   });
 }
 
-export function useMenuPlanPage(params: { q: string; offset: number; limit: number }) {
+export function useMenuPlanPage(params: {
+  q: string;
+  offset: number;
+  limit: number;
+  archived?: 'true' | 'false';
+}) {
   return useQuery({
     queryKey: ['menu-plans', 'page', params],
     queryFn: () =>

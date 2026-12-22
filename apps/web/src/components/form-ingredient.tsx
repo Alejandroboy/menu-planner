@@ -1,5 +1,6 @@
 import { useCreateOrUpdateIngredient } from '@/api/use-create-or-update-ingredient';
 import { useUnits } from '@/api/use-units.hook';
+import { useSuppliers } from '@/api/use-suppliers.hook';
 import { Button, Field } from '@/components/ui';
 import { useEffect, useState } from 'react';
 
@@ -18,6 +19,9 @@ export const FormIngredient = ({
   lossFry = 1,
   lossBoil = 1,
   lossBake = 1,
+  supplierId = null,
+  packName = '',
+  packSize,
 }: {
   type: string;
   ingredientId?: number;
@@ -28,10 +32,15 @@ export const FormIngredient = ({
   lossFry?: number;
   lossBoil?: number;
   lossBake?: number;
+  supplierId?: number | null;
+  packName?: string | null;
+  packSize?: number | null;
 }) => {
   const mutation = useCreateOrUpdateIngredient(type, ingredientId);
   const unitsQuery = useUnits();
+  const suppliersQuery = useSuppliers();
   const units = unitsQuery.data ?? [];
+  const suppliers = suppliersQuery.data ?? [];
 
   const [form, setForm] = useState({
     name: name,
@@ -41,6 +50,9 @@ export const FormIngredient = ({
     lossFry: lossFry,
     lossBoil: lossBoil,
     lossBake: lossBake,
+    supplierId: supplierId ?? '',
+    packName: packName ?? '',
+    packSize: packSize ?? '',
   });
   const [unitReady, setUnitReady] = useState(gramsPerUnit !== undefined);
 
@@ -74,6 +86,9 @@ export const FormIngredient = ({
       lossFry: form.lossFry,
       lossBoil: form.lossBoil,
       lossBake: form.lossBake,
+      supplierId: form.supplierId === '' ? null : Number(form.supplierId),
+      packName: String(form.packName).trim() || null,
+      packSize: form.packSize === '' ? null : Number(form.packSize),
     });
   }
 
@@ -128,6 +143,39 @@ export const FormIngredient = ({
           />
         </Field>
       </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Поставщик">
+          <select
+            className="field"
+            value={form.supplierId}
+            onChange={(e) => setForm({ ...form, supplierId: e.target.value })}
+          >
+            <option value="">Не указан</option>
+            {suppliers.map((supplier) => (
+              <option key={supplier.id} value={supplier.id}>
+                {supplier.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Фасовка" hint="Сколько единиц продукта в одной упаковке.">
+          <input
+            className="field"
+            type="number"
+            min="0.001"
+            step="0.001"
+            value={form.packSize}
+            onChange={(e) => setForm({ ...form, packSize: e.target.value })}
+          />
+        </Field>
+      </div>
+      <Field label="Название фасовки" hint="Например упаковка или коробка.">
+        <input
+          className="field"
+          value={form.packName}
+          onChange={(e) => setForm({ ...form, packName: e.target.value })}
+        />
+      </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Выход после холодной обработки" hint="Коэффициент, например 0.84">
           <input

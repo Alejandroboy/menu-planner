@@ -3,6 +3,7 @@ import { Outlet, createRootRoute, Link, useNavigate, useRouterState } from '@tan
 import { cn } from '@/lib/cn';
 import { roleLabel, useAuth } from '@/auth';
 import { Button, StatusMessage, buttonClass } from '@/components/ui';
+import { DEFAULT_SETTINGS, useSettings } from '@/api/use-settings.hook';
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -21,19 +22,24 @@ function RootComponent() {
   const { authenticated, isAdmin, isLoading, logout, user } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const settingsQuery = useSettings();
+  const settings = settingsQuery.data ?? DEFAULT_SETTINGS;
   const onLogin = pathname === '/login';
+  const onInvite = pathname.startsWith('/invite/');
+  const publicCatalog = Boolean(settings.catalogPublic);
+  const allowAnonymous = onLogin || onInvite || publicCatalog;
 
   React.useEffect(() => {
-    if (!isLoading && !authenticated && !onLogin) {
+    if (!isLoading && !settingsQuery.isLoading && !authenticated && !allowAnonymous) {
       void navigate({ to: '/login' });
     }
-  }, [authenticated, isLoading, navigate, onLogin]);
+  }, [authenticated, allowAnonymous, isLoading, navigate, settingsQuery.isLoading]);
 
-  if (isLoading) {
+  if (isLoading || (!authenticated && settingsQuery.isLoading)) {
     return <StatusMessage title="Проверяем вход…" />;
   }
 
-  if (!authenticated && !onLogin) {
+  if (!authenticated && !allowAnonymous) {
     return <StatusMessage title="Нужно войти…" />;
   }
 
@@ -47,7 +53,7 @@ function RootComponent() {
                 М
               </span>
               <span>
-                <span className="block font-display text-xl leading-none">Меню</span>
+                <span className="block font-display text-xl leading-none">{settings.name}</span>
                 <span className="text-xs text-muted">планировщик питания</span>
               </span>
             </Link>
@@ -85,6 +91,24 @@ function RootComponent() {
                         )}
                       >
                         Журнал
+                      </Link>
+                      <Link
+                        to="/catalog"
+                        className={cn(
+                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
+                          '[&.active]:bg-forest-600 [&.active]:text-cream',
+                        )}
+                      >
+                        Справочники
+                      </Link>
+                      <Link
+                        to="/settings"
+                        className={cn(
+                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
+                          '[&.active]:bg-forest-600 [&.active]:text-cream',
+                        )}
+                      >
+                        Настройки
                       </Link>
                       <Link
                         to="/updates"

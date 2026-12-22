@@ -17,6 +17,9 @@ export const useCreateOrUpdateIngredient = (type: string, ingredientId?: number)
       lossFry,
       lossBoil,
       lossBake,
+      supplierId,
+      packName,
+      packSize,
     }: {
       name: string;
       unitId: number;
@@ -25,6 +28,9 @@ export const useCreateOrUpdateIngredient = (type: string, ingredientId?: number)
       lossFry: number;
       lossBoil: number;
       lossBake: number;
+      supplierId?: number | null;
+      packName?: string | null;
+      packSize?: number | null;
     }) => {
       if (type === 'create') {
         return api
@@ -36,6 +42,9 @@ export const useCreateOrUpdateIngredient = (type: string, ingredientId?: number)
             lossFry,
             lossBoil,
             lossBake,
+            supplierId,
+            packName,
+            packSize,
           })
           .then((r) => r.data);
       }
@@ -49,6 +58,9 @@ export const useCreateOrUpdateIngredient = (type: string, ingredientId?: number)
             lossFry,
             lossBoil,
             lossBake,
+            supplierId,
+            packName,
+            packSize,
           })
           .then((r) => r.data);
       }

@@ -17,6 +17,12 @@ test('rejects a wrong password and signs in with the bootstrap admin', async ({ 
   await expect(page.getByRole('heading', { name: 'Доступ кухни' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Дальше' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Цены' })).toBeVisible();
+  await page.getByRole('link', { name: 'Справочники' }).click();
+  await expect(page.getByRole('heading', { name: 'Справочники' })).toBeVisible();
+  await page.getByRole('link', { name: 'Настройки' }).click();
+  await expect(page.getByRole('heading', { name: 'Настройки кухни' })).toBeVisible();
+  await page.getByRole('link', { name: 'Планы' }).click();
+  await expect(page.getByRole('button', { name: 'Архив', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Выйти' }).click();
   await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();

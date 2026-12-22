@@ -26,7 +26,7 @@ export class IngredientsService {
     if (!wantsPage(query)) {
       return this.prismaService.ingredient.findMany({
         where,
-        include: { unit: true },
+        include: { unit: true, supplier: true },
         orderBy,
       });
     }
@@ -34,7 +34,7 @@ export class IngredientsService {
     const [items, total] = await this.prismaService.$transaction([
       this.prismaService.ingredient.findMany({
         where,
-        include: { unit: true },
+        include: { unit: true, supplier: true },
         orderBy,
         take: query.limit,
         skip: query.offset ?? 0,
@@ -48,7 +48,7 @@ export class IngredientsService {
   async findOne(id: number) {
     const ingredient = await this.prismaService.ingredient.findUnique({
       where: { id },
-      include: { unit: true },
+      include: { unit: true, supplier: true },
     });
     if (!ingredient) {
       throw new NotFoundException(`Ingredient ${id} not found`);
@@ -58,7 +58,22 @@ export class IngredientsService {
 
   async create(dto: CreateIngredientDto) {
     await this.ensureUnit(dto.unitId);
-    return this.prismaService.ingredient.create({ data: dto });
+    await this.ensureSupplier(dto.supplierId);
+    return this.prismaService.ingredient.create({
+      data: {
+        name: dto.name,
+        unitId: dto.unitId,
+        gramsPerUnit: dto.gramsPerUnit,
+        lossCold: dto.lossCold,
+        lossFry: dto.lossFry,
+        lossBoil: dto.lossBoil,
+        lossBake: dto.lossBake,
+        supplierId: dto.supplierId ?? null,
+        packName: dto.packName || null,
+        packSize: dto.packSize ?? null,
+      },
+      include: { unit: true, supplier: true },
+    });
   }
 
   async update(id: number, dto: UpdateIngredientDto) {
@@ -66,9 +81,24 @@ export class IngredientsService {
     if (dto.unitId !== undefined) {
       await this.ensureUnit(dto.unitId);
     }
+    if (dto.supplierId !== undefined) {
+      await this.ensureSupplier(dto.supplierId);
+    }
     return this.prismaService.ingredient.update({
       where: { id },
-      data: dto,
+      data: {
+        name: dto.name,
+        unitId: dto.unitId,
+        gramsPerUnit: dto.gramsPerUnit,
+        lossCold: dto.lossCold,
+        lossFry: dto.lossFry,
+        lossBoil: dto.lossBoil,
+        lossBake: dto.lossBake,
+        supplierId: dto.supplierId === undefined ? undefined : dto.supplierId,
+        packName: dto.packName === undefined ? undefined : dto.packName || null,
+        packSize: dto.packSize === undefined ? undefined : dto.packSize,
+      },
+      include: { unit: true, supplier: true },
     });
   }
 
@@ -76,6 +106,16 @@ export class IngredientsService {
     const unit = await this.prismaService.unit.findUnique({ where: { id: unitId } });
     if (!unit) {
       throw new BadRequestException('Такой единицы измерения нет');
+    }
+  }
+
+  private async ensureSupplier(supplierId?: number | null) {
+    if (!supplierId) {
+      return;
+    }
+    const supplier = await this.prismaService.supplier.findUnique({ where: { id: supplierId } });
+    if (!supplier) {
+      throw new BadRequestException('Такого поставщика нет');
     }
   }
 

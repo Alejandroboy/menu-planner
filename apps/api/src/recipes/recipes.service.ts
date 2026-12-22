@@ -31,6 +31,7 @@ const recipeInclude = {
         select: {
           id: true,
           name: true,
+          yieldKind: true,
         },
       },
     },

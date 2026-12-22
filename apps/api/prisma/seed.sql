@@ -11,10 +11,10 @@ INSERT INTO units (id, name, "gramsPerUnit") VALUES (3, 'шт.', null);
 INSERT INTO units (id, name, "gramsPerUnit") VALUES (4, 'л.', 1000);
 
 -- Processing types
-INSERT INTO processing_types (id, name) VALUES (1, 'Варка');
-INSERT INTO processing_types (id, name) VALUES (2, 'Жарка');
-INSERT INTO processing_types (id, name) VALUES (3, 'Запекание');
-INSERT INTO processing_types (id, name) VALUES (4, 'Нет обработки');
+INSERT INTO processing_types (id, name, "yieldKind") VALUES (1, 'Варка', 'BOIL');
+INSERT INTO processing_types (id, name, "yieldKind") VALUES (2, 'Жарка', 'FRY');
+INSERT INTO processing_types (id, name, "yieldKind") VALUES (3, 'Запекание', 'BAKE');
+INSERT INTO processing_types (id, name, "yieldKind") VALUES (4, 'Нет обработки', 'NONE');
 
 -- Ingredients
 INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (1, 'Лук репчатый', 2, 1000.0, 0.84, 0.5, 0.5, 0.5);

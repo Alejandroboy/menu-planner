@@ -19,12 +19,31 @@ model Unit {
   @@map("units")
 }
 
+enum YieldKind {
+  NONE
+  BOIL
+  FRY
+  BAKE
+
+  @@map("yield_kind")
+}
+
 model ProcessingType {
   id                Int                @id @default(autoincrement())
   name              String             @unique @db.VarChar(50)
+  yieldKind         YieldKind          @default(NONE)
   recipeIngredients RecipeIngredient[]
 
   @@map("processing_types")
+}
+
+model Supplier {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique @db.VarChar(100)
+  note        String?      @db.VarChar(255)
+  ingredients Ingredient[]
+
+  @@map("suppliers")
 }
 
 model Ingredient {
@@ -37,6 +56,10 @@ model Ingredient {
   lossFry          Float              @default(1)
   lossBoil         Float              @default(1)
   lossBake         Float              @default(1)
+  supplierId       Int?
+  supplier         Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  packName         String?            @db.VarChar(50)
+  packSize         Float?             // how many product units are in one pack
   recipeIngredients RecipeIngredient[]
 
   @@map("ingredients")
@@ -72,6 +95,7 @@ model MenuPlan {
   id        Int            @id @default(autoincrement())
   name      String         @db.VarChar(255)
   date      DateTime       @db.Date
+  archived  Boolean        @default(false)
   items     MenuPlanItem[]
 
   @@map("menu_plans")
@@ -93,6 +117,7 @@ enum MealType {
   BREAKFAST
   LUNCH
   DINNER
+  SNACK
 
   @@map("meal_type")
 }
@@ -115,8 +140,37 @@ model User {
   createdAt    DateTime     @default(now())
   sessions     Session[]
   auditEvents  AuditEvent[]
+  invites      Invite[]
 
   @@map("users")
+}
+
+model Invite {
+  id          Int       @id @default(autoincrement())
+  tokenHash   String    @unique @db.VarChar(64)
+  role        UserRole
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  createdById Int?
+  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([expiresAt])
+  @@map("invites")
+}
+
+model KitchenSettings {
+  id             Int     @id @default(1)
+  name           String  @default("Меню") @db.VarChar(80)
+  weekStartsOn   Int     @default(1)
+  catalogPublic  Boolean @default(false)
+  breakfastLabel String  @default("Завтрак") @db.VarChar(40)
+  lunchLabel     String  @default("Обед") @db.VarChar(40)
+  dinnerLabel    String  @default("Ужин") @db.VarChar(40)
+  snackLabel     String  @default("Перекус") @db.VarChar(40)
+  snackEnabled   Boolean @default(true)
+
+  @@map("kitchen_settings")
 }
 
 model Session {

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMenuPlan } from '@/api/use-menu-plan.hook';
 import { SmallRecipe } from '@/components/small-recipe';
-import { MealType, MenuPlan, MenuPlanItem, MutationType } from '@/api/types';
+import { MenuPlan, MenuPlanItem, MutationType } from '@/api/types';
 import { useMenuPlanItem } from '@/api/use-menu-plan-item.hook';
 import { ShoppingList } from '@/components/shopping-list';
 import { PlanCopyTools } from '@/components/plan-copy-tools';
@@ -21,24 +21,32 @@ import {
 import { formatDate, pluralize } from '@/lib/format';
 import { incompletePlanRecipes } from '@/lib/recipe-completeness';
 import { useAuth } from '@/auth';
+import { DEFAULT_SETTINGS, useSettings } from '@/api/use-settings.hook';
+import { mealLabels, mealOrder } from '@/lib/meal-labels';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/api/client';
+import { Button } from '@/components/ui';
 
 export const Route = createFileRoute('/menu-plans/$menuPlanId')({
   component: MenuPlanPage,
 });
-
-const mealOrder = [MealType.BREAKFAST, MealType.LUNCH, MealType.DINNER] as const;
-
-const mealLabels: Record<MealType, string> = {
-  [MealType.BREAKFAST]: 'Завтрак',
-  [MealType.LUNCH]: 'Обед',
-  [MealType.DINNER]: 'Ужин',
-};
 
 function MenuPlanPage() {
   const { menuPlanId } = Route.useParams();
   const { data, isLoading, error } = useMenuPlan(Number(menuPlanId));
   const mutation = useMenuPlanItem(MutationType.DELETE, Number(menuPlanId));
   const { canWrite } = useAuth();
+  const settings = useSettings().data ?? DEFAULT_SETTINGS;
+  const labels = mealLabels(settings);
+  const order = mealOrder(settings);
+  const queryClient = useQueryClient();
+  const archiveMutation = useMutation({
+    mutationFn: (archived: boolean) => api.patch(`/menu-plans/${menuPlanId}`, { archived }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['menu-plans'] });
+      await queryClient.invalidateQueries({ queryKey: ['menu-plans', Number(menuPlanId)] });
+    },
+  });
 
   if (isLoading) {
     return <StatusMessage title="Загружаем план…" />;
@@ -49,7 +57,7 @@ function MenuPlanPage() {
   }
 
   const plan = data as MenuPlan;
-  const grouped = mealOrder.map((mealType) => ({
+  const grouped = order.map((mealType) => ({
     mealType,
     items: plan.items.filter((item) => item.mealType === mealType),
   }));
@@ -81,6 +89,12 @@ function MenuPlanPage() {
                   <IconPlus />
                   Добавить блюдо
                 </Link>
+                <Button
+                  variant="secondary"
+                  onClick={() => archiveMutation.mutate(!plan.archived)}
+                >
+                  {plan.archived ? 'Вернуть из архива' : 'В архив'}
+                </Button>
               </>
             ) : null
           }
@@ -130,7 +144,7 @@ function MenuPlanPage() {
               {grouped.map(({ mealType, items }) => (
                 <MealColumn
                   key={mealType}
-                  title={mealLabels[mealType]}
+                  title={labels[mealType]}
                   menuPlanId={menuPlanId}
                   items={items}
                   canEdit={canWrite}

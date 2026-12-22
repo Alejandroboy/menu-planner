@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { SessionAuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
+import { SettingsService } from '../settings/settings.service';
 
 function context(method: string, path: string) {
   const request = { method, path, headers: {} };
@@ -23,9 +24,11 @@ describe('SessionAuthGuard', () => {
   const guest = {
     getSession: async () => ({ id: 's2', user: { id: 3, username: 'guest', role: 'GUEST' } }),
   } as unknown as AuthService;
+  const closed = { isCatalogPublic: async () => false } as unknown as SettingsService;
+  const open = { isCatalogPublic: async () => true } as unknown as SettingsService;
 
   it('allows login and session checks without a cookie', async () => {
-    const guard = new SessionAuthGuard(anonymous);
+    const guard = new SessionAuthGuard(anonymous, closed);
 
     assert.equal(await guard.canActivate(context('GET', '/api/auth/session')), true);
     assert.equal(await guard.canActivate(context('GET', '/api/health')), true);
@@ -34,7 +37,7 @@ describe('SessionAuthGuard', () => {
   });
 
   it('blocks anonymous catalog reads and writes', async () => {
-    const guard = new SessionAuthGuard(anonymous);
+    const guard = new SessionAuthGuard(anonymous, closed);
 
     await assert.rejects(
       () => guard.canActivate(context('GET', '/api/recipes')),
@@ -47,8 +50,8 @@ describe('SessionAuthGuard', () => {
   });
 
   it('lets a cook write catalog data and blocks a guest', async () => {
-    const cookGuard = new SessionAuthGuard(cook);
-    const guestGuard = new SessionAuthGuard(guest);
+    const cookGuard = new SessionAuthGuard(cook, closed);
+    const guestGuard = new SessionAuthGuard(guest, closed);
 
     assert.equal(await cookGuard.canActivate(context('PATCH', '/api/recipes/1')), true);
     await assert.rejects(
@@ -58,6 +61,17 @@ describe('SessionAuthGuard', () => {
     await assert.rejects(
       () => cookGuard.canActivate(context('GET', '/api/users')),
       ForbiddenException,
+    );
+  });
+
+  it('lets anonymous readers open a public catalog', async () => {
+    const guard = new SessionAuthGuard(anonymous, open);
+
+    assert.equal(await guard.canActivate(context('GET', '/api/recipes')), true);
+    assert.equal(await guard.canActivate(context('GET', '/api/settings')), true);
+    await assert.rejects(
+      () => guard.canActivate(context('POST', '/api/recipes')),
+      UnauthorizedException,
     );
   });
 });

@@ -39,7 +39,12 @@ export class MenuPlansService {
   constructor(private readonly prismaService: PrismaService) {}
 
   async findAll(query: ListQueryDto = {}) {
-    const where = nameContains(query.q);
+    const where = {
+      ...nameContains(query.q),
+      ...(query.archived === 'all'
+        ? {}
+        : { archived: query.archived === 'true' }),
+    };
     const orderBy = [{ date: 'desc' as const }, { name: 'asc' as const }];
 
     if (!wantsPage(query)) {
@@ -96,6 +101,17 @@ export class MenuPlansService {
     return this.prismaService.menuPlan.delete({
       where: { id },
     });
+  }
+
+  async archiveBefore(date: string) {
+    const result = await this.prismaService.menuPlan.updateMany({
+      where: {
+        archived: false,
+        date: { lt: new Date(`${date.slice(0, 10)}T00:00:00.000Z`) },
+      },
+      data: { archived: true },
+    });
+    return { archived: result.count };
   }
 
   async duplicate(id: number, dto: DuplicateMenuPlanDto) {

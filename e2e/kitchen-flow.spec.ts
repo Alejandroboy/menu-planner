@@ -11,7 +11,7 @@ test('creates a dish, plans it, shops for it and blocks in-use deletes', async (
   await login(page);
 
   await page.goto('/ingredients/new');
-  await page.getByLabel('Название').fill(ingredientName);
+  await page.getByLabel('Название', { exact: true }).fill(ingredientName);
   await page.getByRole('combobox', { name: 'Единица' }).selectOption('2');
   await page.getByLabel('Грамм на единицу').fill('1000');
   await page.getByLabel('Выход после холодной обработки').fill('1');

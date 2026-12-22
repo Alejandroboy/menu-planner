@@ -4,6 +4,9 @@ export type ShoppingIngredientInput = {
   gramsPerUnit: number;
   name: string;
   unit: string;
+  packName?: string | null;
+  packSize?: number | null;
+  supplier?: string | null;
 };
 
 export type ShoppingPlanItemInput = {
@@ -17,6 +20,9 @@ export type ShoppingLine = {
   quantity: number;
   gramsPerUnit: number;
   unit: string;
+  packs: number | null;
+  packName: string | null;
+  supplier: string | null;
 };
 
 export class InvalidGramsPerUnitError extends Error {
@@ -42,7 +48,15 @@ export class InvalidGramsPerUnitError extends Error {
 export function calculateShoppingList(items: ShoppingPlanItemInput[]): ShoppingLine[] {
   const totals = new Map<
     number,
-    { name: string; grams: number; gramsPerUnit: number; unit: string }
+    {
+      name: string;
+      grams: number;
+      gramsPerUnit: number;
+      unit: string;
+      packName: string | null;
+      packSize: number | null;
+      supplier: string | null;
+    }
   >();
   const invalidNames: string[] = [];
 
@@ -61,6 +75,9 @@ export function calculateShoppingList(items: ShoppingPlanItemInput[]): ShoppingL
           grams,
           gramsPerUnit: ingredient.gramsPerUnit,
           unit: ingredient.unit,
+          packName: ingredient.packName ?? null,
+          packSize: ingredient.packSize ?? null,
+          supplier: ingredient.supplier ?? null,
         });
       }
     }
@@ -76,5 +93,11 @@ export function calculateShoppingList(items: ShoppingPlanItemInput[]): ShoppingL
     quantity: line.grams / line.gramsPerUnit,
     gramsPerUnit: line.gramsPerUnit,
     unit: line.unit,
+    packs:
+      line.packSize && line.packSize > 0
+        ? Math.ceil(line.grams / line.gramsPerUnit / line.packSize)
+        : null,
+    packName: line.packName,
+    supplier: line.supplier,
   }));
 }
