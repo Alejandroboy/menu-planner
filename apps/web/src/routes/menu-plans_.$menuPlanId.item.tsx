@@ -72,11 +72,11 @@ function MenuPlanItemPage() {
 
   function handleRecipeChange(recipeId: number) {
     const recipe = (data as Recipe[] | undefined)?.find((r) => r.id === recipeId);
-    setForm({
-      ...form,
+    setForm((current) => ({
+      ...current,
       recipeId,
       servings: recipe?.defaultServings || 1,
-    });
+    }));
   }
 
   function handleSubmit() {
@@ -88,7 +88,9 @@ function MenuPlanItemPage() {
     });
   }
 
-  if (isLoading || (isEdit && planLoading)) return <StatusMessage title="Загружаем блюдо…" />;
+  if (isLoading || (isEdit && planLoading)) {
+    return <StatusMessage title="Загружаем блюдо…" />;
+  }
 
   if (error) {
     return <StatusMessage title="Не удалось загрузить рецепты" description={error.message} />;
@@ -114,6 +116,10 @@ function MenuPlanItemPage() {
         description="Сначала добавьте рецепт, затем блюдо в план."
       />
     );
+  }
+
+  if (isEdit && !hydrated) {
+    return <StatusMessage title="Загружаем блюдо…" />;
   }
 
   return (
@@ -143,7 +149,9 @@ function MenuPlanItemPage() {
             <select
               value={form.mealType}
               className="field"
-              onChange={(e) => setForm({ ...form, mealType: e.target.value as MealType })}
+              onChange={(e) =>
+                setForm((current) => ({ ...current, mealType: e.target.value as MealType }))
+              }
             >
               <option value={MealType.BREAKFAST}>Завтрак</option>
               <option value={MealType.LUNCH}>Обед</option>
@@ -160,7 +168,9 @@ function MenuPlanItemPage() {
               step={1}
               value={form.servings}
               className="field"
-              onChange={(e) => setForm({ ...form, servings: Number(e.target.value) })}
+              onChange={(e) =>
+                setForm((current) => ({ ...current, servings: Number(e.target.value) }))
+              }
             />
           </Field>
           {selectedRecipe && !selectedRecipeReady ? (

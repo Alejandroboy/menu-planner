@@ -60,6 +60,7 @@ test('creates a dish, plans it, shops for it and blocks in-use deletes', async (
     .filter({ hasText: recipeName })
     .getByRole('link', { name: 'Изменить' })
     .click();
+  await expect(page.getByRole('combobox', { name: 'Рецепт' })).toHaveValue(/.+/);
   await page.getByLabel('Количество порций').fill('4');
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByText('4 порц.')).toBeVisible();

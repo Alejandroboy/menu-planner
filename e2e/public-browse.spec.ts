@@ -15,7 +15,7 @@ test('signed-in user can browse plans, recipes, ingredients and a shopping list'
   await expect(page.getByRole('heading', { name: 'Кухня на неделю' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Новый рецепт' })).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Рецепты' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Рецепты', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Рецепты' })).toBeVisible();
   await page
     .locator('article')
@@ -26,11 +26,11 @@ test('signed-in user can browse plans, recipes, ingredients and a shopping list'
   await expect(page.getByRole('heading', { name: 'Ингредиенты' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Печать техкарты' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Ингредиенты' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Ингредиенты', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Ингредиенты', exact: true })).toBeVisible();
   await expect(page.locator('article h2').first()).toBeVisible();
 
-  await page.getByRole('link', { name: 'Планы' }).click();
+  await page.getByRole('navigation').getByRole('link', { name: 'Планы', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Планы меню' })).toBeVisible();
   await page.locator('article h2').first().click();
   await expect(page.getByRole('heading', { name: 'Список покупок' })).toBeVisible();
