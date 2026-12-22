@@ -45,6 +45,21 @@ export interface RecipeIngredient {
     lossBoil?: number;
     lossBake?: number;
   };
+  processingType?: {
+    id: number;
+    name: string;
+  };
+}
+
+export interface Unit {
+  id: number;
+  name: string;
+  gramsPerUnit: number | null;
+}
+
+export interface ProcessingType {
+  id: number;
+  name: string;
 }
 export interface Ingredient {
   id: number;

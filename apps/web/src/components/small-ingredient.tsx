@@ -16,6 +16,7 @@ export const SmallIngredient = ({
   applyColdProcessing,
   grossWeightG,
   processingTypeId,
+  processingType,
   servings = 1,
 }: RecipeIngredient & { servings?: number }) => {
   const deleteMutation = useRecipeIngredient(MutationType.DELETE, recipeId);
@@ -53,7 +54,7 @@ export const SmallIngredient = ({
             <div>{formatRecipeGrams(weights.yieldG)} выход</div>
           </>
         ) : null}
-        <div>{processingTypeHelper(processingTypeId)}</div>
+        <div>{processingType?.name ?? processingTypeHelper(processingTypeId)}</div>
         <div>Холодная обработка: {applyColdProcessing ? 'да' : 'нет'}</div>
       </div>
       {canWrite ? (

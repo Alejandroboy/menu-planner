@@ -27,7 +27,11 @@ describe('API integration', () => {
     await app.close();
   });
 
-  it('rejects anonymous reads and writes', async () => {
+  it('exposes a public health check and rejects anonymous reads and writes', async () => {
+    const health = await request(app.getHttpServer()).get('/api/health');
+    assert.equal(health.status, 200);
+    assert.equal(health.body.status, 'ok');
+
     const recipes = await request(app.getHttpServer()).get('/api/recipes');
     assert.equal(recipes.status, 401);
 
@@ -55,6 +59,22 @@ describe('API integration', () => {
     const recipes = await agent.get('/api/recipes');
     assert.equal(recipes.status, 200);
     assert.equal(Array.isArray(recipes.body), true);
+
+    const units = await agent.get('/api/units');
+    const processingTypes = await agent.get('/api/processing-types');
+    assert.equal(units.status, 200);
+    assert.equal(processingTypes.status, 200);
+    assert.equal(units.body.some((unit: { name: string }) => unit.name === 'кг.'), true);
+    assert.equal(
+      processingTypes.body.some((item: { name: string }) => item.name === 'Нет обработки'),
+      true,
+    );
+
+    const page = await agent.get('/api/recipes').query({ limit: 2, offset: 0, q: 'салат' });
+    assert.equal(page.status, 200);
+    assert.equal(Array.isArray(page.body.items), true);
+    assert.equal(page.body.limit, 2);
+    assert.equal(page.body.items.length <= 2, true);
   });
 
   it('validates recipe payload and servings', async () => {

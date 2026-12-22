@@ -1,5 +1,6 @@
 import { ApiTags } from '@nestjs/swagger';
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { ListQueryDto } from '@/common/list-query.dto';
 import { MenuPlansService } from '@/menu-plans/menu-plans.service';
 import { CreateMenuPlanDto } from '@/menu-plans/dto/create-menu-plan.dto';
 import { UpdateMenuPlanDto } from '@/menu-plans/dto/update-menu-plan.dto';
@@ -14,8 +15,8 @@ export class MenuPlansController {
   constructor(private readonly menuPlansService: MenuPlansService) {}
 
   @Get()
-  findAll() {
-    return this.menuPlansService.findAll();
+  findAll(@Query() query: ListQueryDto) {
+    return this.menuPlansService.findAll(query);
   }
 
   @Get(':id')

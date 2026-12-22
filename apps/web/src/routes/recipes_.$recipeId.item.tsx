@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { MutationType, RecipeIngredient } from '@/api/types';
 import { useRecipeIngredient } from '@/api/use-recipe-ingredient.hook';
 import { useIngredients } from '@/api/use-ingredients.hook';
+import { useProcessingTypes } from '@/api/use-processing-types.hook';
 import { useRecipe } from '@/api/use-recipe.hook';
 import { BackLink, Button, Card, Field, Page, PageHeader, StatusMessage } from '@/components/ui';
 import { SearchableSelect } from '@/components/searchable-select';
@@ -33,6 +34,11 @@ function RecipeItemPage() {
     error: ingredientsError,
   } = useIngredients();
   const {
+    data: processingTypes,
+    isLoading: processingTypesLoading,
+    error: processingTypesError,
+  } = useProcessingTypes();
+  const {
     data: recipe,
     isLoading: recipeLoading,
     error: recipeError,
@@ -46,13 +52,13 @@ function RecipeItemPage() {
   const [form, setForm] = useState({
     grossWeightG: '',
     applyColdProcessing: true,
-    processingTypeId: 4,
+    processingTypeId: 0,
     ingredientId: 0,
   });
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    if (!ingredients?.length || hydrated) return;
+    if (!ingredients?.length || !processingTypes?.length || hydrated) return;
 
     if (isEdit && recipe?.ingredients) {
       const row = recipe.ingredients.find((i: RecipeIngredient) => i.id === recipeIngredientId);
@@ -68,11 +74,22 @@ function RecipeItemPage() {
       }
     }
 
+    const none = processingTypes.find((item) => item.name === 'Нет обработки') ?? processingTypes[0];
+    setForm((current) => ({ ...current, processingTypeId: none.id }));
     setHydrated(true);
-  }, [ingredients, recipe, isEdit, recipeIngredientId, hydrated]);
+  }, [ingredients, processingTypes, recipe, isEdit, recipeIngredientId, hydrated]);
 
-  if (ingredientsLoading || (isEdit && recipeLoading)) {
+  if (ingredientsLoading || processingTypesLoading || (isEdit && recipeLoading)) {
     return <StatusMessage title="Загружаем ингредиенты…" />;
+  }
+
+  if (processingTypesError) {
+    return (
+      <StatusMessage
+        title="Не удалось загрузить типы обработки"
+        description={processingTypesError.message}
+      />
+    );
   }
 
   if (ingredientsError) {
@@ -88,6 +105,9 @@ function RecipeItemPage() {
   }
   if (!ingredients?.length) {
     return <StatusMessage title="Нет ингредиентов в справочнике" />;
+  }
+  if (!processingTypes?.length) {
+    return <StatusMessage title="Нет типов обработки в справочнике" />;
   }
 
   const grossWeightG = Number(form.grossWeightG);
@@ -140,10 +160,11 @@ function RecipeItemPage() {
               value={form.processingTypeId}
               onChange={(e) => setForm({ ...form, processingTypeId: Number(e.target.value) })}
             >
-              <option value={1}>Варка</option>
-              <option value={2}>Жарка</option>
-              <option value={3}>Запекание</option>
-              <option value={4}>Нет обработки</option>
+              {processingTypes.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
             </select>
           </Field>
           <Field label="Масса брутто, г">
@@ -165,7 +186,12 @@ function RecipeItemPage() {
           <Button
             onClick={handleSubmit}
             className="mt-6"
-            disabled={mutation.isPending || form.ingredientId < 1 || !(grossWeightG >= 1)}
+            disabled={
+              mutation.isPending ||
+              form.ingredientId < 1 ||
+              form.processingTypeId < 1 ||
+              !(grossWeightG >= 1)
+            }
           >
             {mutation.isPending ? 'Сохраняем…' : isEdit ? 'Сохранить' : 'Добавить'}
           </Button>

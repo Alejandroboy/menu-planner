@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useIngredients } from '@/api/use-ingredients.hook';
+import { useIngredientPage } from '@/api/use-ingredients.hook';
 import { useDeleteIngredient } from '@/api/use-delete-ingredient.hook';
-import { Ingredient } from '@/api/types';
 import { IconPlus } from '@/components/icons';
 import {
   DeleteButton,
@@ -10,10 +9,12 @@ import {
   InlineError,
   Page,
   PageHeader,
+  Pager,
   SearchField,
   StatusMessage,
   buttonClass,
 } from '@/components/ui';
+import { CATALOG_PAGE_SIZE, pageCount } from '@/lib/list-page';
 import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/ingredients/')({
@@ -21,21 +22,19 @@ export const Route = createFileRoute('/ingredients/')({
 });
 
 function IngredientsPage() {
-  const { data, isLoading, error } = useIngredients();
   const mutation = useDeleteIngredient();
   const { canWrite } = useAuth();
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const limit = CATALOG_PAGE_SIZE;
+  const offset = (page - 1) * limit;
+  const { data, isLoading, error } = useIngredientPage({ q: query, offset, limit });
 
-  const ingredients = (data ?? []) as Ingredient[];
-  const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return ingredients;
-    return ingredients.filter((ingredient) =>
-      (ingredient.name ?? '').toLowerCase().includes(normalized),
-    );
-  }, [query, ingredients]);
+  const ingredients = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const pages = pageCount(total, limit);
 
-  if (isLoading) {
+  if (!data && isLoading) {
     return <StatusMessage title="Загружаем ингредиенты…" />;
   }
 
@@ -59,7 +58,14 @@ function IngredientsPage() {
         }
       />
 
-      <SearchField value={query} onChange={setQuery} placeholder="Найти продукт" />
+      <SearchField
+        value={query}
+        onChange={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
+        placeholder="Найти продукт"
+      />
 
       {mutation.isError ? (
         <InlineError>
@@ -67,7 +73,7 @@ function IngredientsPage() {
         </InlineError>
       ) : null}
 
-      {filtered.length === 0 ? (
+      {ingredients.length === 0 ? (
         <EmptyState
           title={query ? 'Ничего не найдено' : 'Ингредиентов пока нет'}
           description={
@@ -82,33 +88,36 @@ function IngredientsPage() {
           }
         />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((ingredient) => (
-            <li key={ingredient.id}>
-              <article className="flex h-full items-start justify-between gap-3 rounded-3xl border border-line bg-cream p-5 shadow-card">
-                <Link
-                  to="/ingredients/$ingredientId"
-                  params={{ ingredientId: String(ingredient.id) }}
-                  className="min-w-0 flex-1"
-                >
-                  <h2 className="truncate font-display text-2xl">{ingredient.name}</h2>
-                  <p className="mt-2 text-sm text-muted">
-                    {ingredient.unit?.name ?? 'Единица не указана'}
-                    {ingredient.gramsPerUnit ? ` · ${ingredient.gramsPerUnit} г` : ''}
-                  </p>
-                </Link>
-                {canWrite ? (
-                  <DeleteButton
-                    label={`Удалить ингредиент ${ingredient.name}`}
-                    confirmMessage={`Удалить ингредиент «${ingredient.name}»?`}
-                    onDelete={() => mutation.mutate({ id: ingredient.id })}
-                    disabled={mutation.isPending}
-                  />
-                ) : null}
-              </article>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {ingredients.map((ingredient) => (
+              <li key={ingredient.id}>
+                <article className="flex h-full items-start justify-between gap-3 rounded-3xl border border-line bg-cream p-5 shadow-card">
+                  <Link
+                    to="/ingredients/$ingredientId"
+                    params={{ ingredientId: String(ingredient.id) }}
+                    className="min-w-0 flex-1"
+                  >
+                    <h2 className="truncate font-display text-2xl">{ingredient.name}</h2>
+                    <p className="mt-2 text-sm text-muted">
+                      {ingredient.unit?.name ?? 'Единица не указана'}
+                      {ingredient.gramsPerUnit ? ` · ${ingredient.gramsPerUnit} г` : ''}
+                    </p>
+                  </Link>
+                  {canWrite ? (
+                    <DeleteButton
+                      label={`Удалить ингредиент ${ingredient.name}`}
+                      confirmMessage={`Удалить ингредиент «${ingredient.name}»?`}
+                      onDelete={() => mutation.mutate({ id: ingredient.id })}
+                      disabled={mutation.isPending}
+                    />
+                  ) : null}
+                </article>
+              </li>
+            ))}
+          </ul>
+          <Pager page={page} pageCount={pages} onPageChange={setPage} />
+        </>
       )}
     </Page>
   );

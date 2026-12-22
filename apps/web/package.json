@@ -15,7 +15,6 @@
   "dependencies": {
     "@tanstack/react-query": "^5.0.0",
     "@tanstack/react-router": "^1.0.0",
-    "@tanstack/react-router-devtools": "^1.167.0",
     "@tanstack/router-plugin": "^1.168.7",
     "axios": "^1.20.0",
     "clsx": "^2.1.0",

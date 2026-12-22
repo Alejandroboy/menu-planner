@@ -178,6 +178,44 @@ export function SearchField({
   );
 }
 
+export function Pager({
+  page,
+  pageCount,
+  onPageChange,
+}: {
+  page: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
+}) {
+  if (pageCount <= 1) {
+    return null;
+  }
+
+  return (
+    <div className="mt-6 flex flex-wrap items-center gap-2">
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={page <= 1}
+        onClick={() => onPageChange(page - 1)}
+      >
+        Назад
+      </Button>
+      <p className="text-sm text-muted">
+        Страница {page} из {pageCount}
+      </p>
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={page >= pageCount}
+        onClick={() => onPageChange(page + 1)}
+      >
+        Дальше
+      </Button>
+    </div>
+  );
+}
+
 export function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="rounded-2xl border border-line bg-paper/70 px-4 py-3">

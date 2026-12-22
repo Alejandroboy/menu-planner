@@ -8,6 +8,12 @@ import { DuplicateMenuPlanDto } from '@/menu-plans/dto/duplicate-menu-plan.dto';
 import { ScaleMenuPlanServingsDto } from '@/menu-plans/dto/scale-menu-plan-servings.dto';
 import { scaleServings } from '@/menu-plans/scale-servings';
 import { incompleteRecipeMessage } from '@/recipes/recipe-completeness';
+import {
+  ListQueryDto,
+  nameContains,
+  pageResult,
+  wantsPage,
+} from '@/common/list-query.dto';
 
 const menuPlanInclude = {
   items: {
@@ -32,11 +38,30 @@ const menuPlanInclude = {
 export class MenuPlansService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  findAll() {
-    return this.prismaService.menuPlan.findMany({
-      include: menuPlanInclude,
-      orderBy: [{ date: 'desc' }, { name: 'asc' }],
-    });
+  async findAll(query: ListQueryDto = {}) {
+    const where = nameContains(query.q);
+    const orderBy = [{ date: 'desc' as const }, { name: 'asc' as const }];
+
+    if (!wantsPage(query)) {
+      return this.prismaService.menuPlan.findMany({
+        where,
+        include: menuPlanInclude,
+        orderBy,
+      });
+    }
+
+    const [items, total] = await this.prismaService.$transaction([
+      this.prismaService.menuPlan.findMany({
+        where,
+        include: menuPlanInclude,
+        orderBy,
+        take: query.limit,
+        skip: query.offset ?? 0,
+      }),
+      this.prismaService.menuPlan.count({ where }),
+    ]);
+
+    return pageResult(items, total, query);
   }
 
   async findOne(id: number) {

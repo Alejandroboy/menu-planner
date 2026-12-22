@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useMenuPlans } from '@/api/use-menu-plans.hook';
+import { useMenuPlanPage } from '@/api/use-menu-plans.hook';
 import { useDeleteMenuPlan } from '@/api/use-delete-menu-plan.hook';
-import { MenuPlan } from '@/api/types';
 import { IconPlus } from '@/components/icons';
 import {
   DeleteButton,
@@ -10,12 +9,13 @@ import {
   InlineError,
   Page,
   PageHeader,
+  Pager,
   SearchField,
   StatusMessage,
   buttonClass,
 } from '@/components/ui';
 import { formatDate, pluralize } from '@/lib/format';
-import { sortPlansByDateDesc } from '@/lib/plan-sort';
+import { CATALOG_PAGE_SIZE, pageCount } from '@/lib/list-page';
 import { useAuth } from '@/auth';
 
 export const Route = createFileRoute('/menu-plans/')({
@@ -23,19 +23,19 @@ export const Route = createFileRoute('/menu-plans/')({
 });
 
 function MenuPlansPage() {
-  const { data, isLoading, error } = useMenuPlans();
   const mutation = useDeleteMenuPlan();
   const { canWrite } = useAuth();
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const limit = CATALOG_PAGE_SIZE;
+  const offset = (page - 1) * limit;
+  const { data, isLoading, error } = useMenuPlanPage({ q: query, offset, limit });
 
-  const plans = sortPlansByDateDesc((data ?? []) as MenuPlan[]);
-  const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return plans;
-    return plans.filter((plan) => plan.name.toLowerCase().includes(normalized));
-  }, [query, plans]);
+  const plans = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const pages = pageCount(total, limit);
 
-  if (isLoading) {
+  if (!data && isLoading) {
     return <StatusMessage title="Загружаем планы…" />;
   }
 
@@ -59,13 +59,20 @@ function MenuPlansPage() {
         }
       />
 
-      <SearchField value={query} onChange={setQuery} placeholder="Найти план" />
+      <SearchField
+        value={query}
+        onChange={(value) => {
+          setQuery(value);
+          setPage(1);
+        }}
+        placeholder="Найти план"
+      />
 
       {mutation.isError ? (
         <InlineError>{(mutation.error as Error)?.message || 'Не удалось удалить план'}</InlineError>
       ) : null}
 
-      {filtered.length === 0 ? (
+      {plans.length === 0 ? (
         <EmptyState
           title={query ? 'Ничего не найдено' : 'Планов пока нет'}
           description={
@@ -82,36 +89,39 @@ function MenuPlansPage() {
           }
         />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((plan) => {
-            const itemCount = plan.items?.length ?? 0;
-            return (
-              <li key={plan.id}>
-                <article className="flex h-full items-start justify-between gap-3 rounded-3xl border border-line bg-cream p-5 shadow-card">
-                  <Link
-                    to="/menu-plans/$menuPlanId"
-                    params={{ menuPlanId: String(plan.id) }}
-                    className="min-w-0 flex-1"
-                  >
-                    <h2 className="truncate font-display text-2xl">{plan.name}</h2>
-                    <p className="mt-2 text-sm text-muted">
-                      {formatDate(plan.date)}
-                      {' · '}
-                      {itemCount} {pluralize(itemCount, 'блюдо', 'блюда', 'блюд')}
-                    </p>
-                  </Link>
-                  {canWrite ? (
-                    <DeleteButton
-                      label={`Удалить план ${plan.name}`}
-                      confirmMessage={`Удалить план «${plan.name}»?`}
-                      onDelete={() => mutation.mutate({ id: plan.id })}
-                    />
-                  ) : null}
-                </article>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {plans.map((plan) => {
+              const itemCount = plan.items?.length ?? 0;
+              return (
+                <li key={plan.id}>
+                  <article className="flex h-full items-start justify-between gap-3 rounded-3xl border border-line bg-cream p-5 shadow-card">
+                    <Link
+                      to="/menu-plans/$menuPlanId"
+                      params={{ menuPlanId: String(plan.id) }}
+                      className="min-w-0 flex-1"
+                    >
+                      <h2 className="truncate font-display text-2xl">{plan.name}</h2>
+                      <p className="mt-2 text-sm text-muted">
+                        {formatDate(plan.date)}
+                        {' · '}
+                        {itemCount} {pluralize(itemCount, 'блюдо', 'блюда', 'блюд')}
+                      </p>
+                    </Link>
+                    {canWrite ? (
+                      <DeleteButton
+                        label={`Удалить план ${plan.name}`}
+                        confirmMessage={`Удалить план «${plan.name}»?`}
+                        onDelete={() => mutation.mutate({ id: plan.id })}
+                      />
+                    ) : null}
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+          <Pager page={page} pageCount={pages} onPageChange={setPage} />
+        </>
       )}
     </Page>
   );

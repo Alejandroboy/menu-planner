@@ -67,6 +67,7 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs -f api
 docker compose -f docker-compose.prod.yml logs -f caddy   # следить за выпуском TLS-сертификата
+curl -fsS https://<DOMAIN>/api/health
 ```
 
 Через 10-30 секунд сайт должен открыться по `https://<DOMAIN>`.

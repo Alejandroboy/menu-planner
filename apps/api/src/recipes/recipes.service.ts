@@ -5,6 +5,12 @@ import { UpdateRecipeDto } from '@/recipes/dto/update-recipe.dto';
 import { AddRecipeIngredientDto } from '@/recipes/dto/add-recipe-ingredient.dto';
 import { UpdateRecipeIngredientDto } from '@/recipes/dto/update-recipe-ingredient.dto';
 import { formatInUseMessage } from '@/common/in-use-conflict';
+import {
+  ListQueryDto,
+  nameContains,
+  pageResult,
+  wantsPage,
+} from '@/common/list-query.dto';
 
 const recipeInclude = {
   ingredients: {
@@ -19,6 +25,12 @@ const recipeInclude = {
           lossBake: true,
         },
       },
+      processingType: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
     },
   },
 } as const;
@@ -27,11 +39,30 @@ const recipeInclude = {
 export class RecipesService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  findAll() {
-    return this.prismaService.recipe.findMany({
-      include: recipeInclude,
-      orderBy: { name: 'asc' },
-    });
+  async findAll(query: ListQueryDto = {}) {
+    const where = nameContains(query.q);
+    const orderBy = { name: 'asc' as const };
+
+    if (!wantsPage(query)) {
+      return this.prismaService.recipe.findMany({
+        where,
+        include: recipeInclude,
+        orderBy,
+      });
+    }
+
+    const [items, total] = await this.prismaService.$transaction([
+      this.prismaService.recipe.findMany({
+        where,
+        include: recipeInclude,
+        orderBy,
+        take: query.limit,
+        skip: query.offset ?? 0,
+      }),
+      this.prismaService.recipe.count({ where }),
+    ]);
+
+    return pageResult(items, total, query);
   }
 
   async findOne(id: number) {

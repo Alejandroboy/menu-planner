@@ -34,6 +34,19 @@ describe('MenuPlansService', () => {
     ]);
   });
 
+  it('returns a page of plans when a limit is set', async () => {
+    const service = await createService({
+      menuPlan: {
+        findMany: async () => [plan],
+        count: async () => 3,
+      },
+      $transaction: async (operations: Array<Promise<unknown>>) => Promise.all(operations),
+    });
+
+    const page = await service.findAll({ limit: 1, offset: 0 });
+    assert.deepEqual(page, { items: [plan], total: 3, limit: 1, offset: 0 });
+  });
+
   it('throws when the plan does not exist', async () => {
     const service = await createService({
       menuPlan: { findUnique: async () => null },

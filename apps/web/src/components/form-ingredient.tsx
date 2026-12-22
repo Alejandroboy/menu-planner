@@ -1,12 +1,12 @@
 import { useCreateOrUpdateIngredient } from '@/api/use-create-or-update-ingredient';
+import { useUnits } from '@/api/use-units.hook';
 import { Button, Field } from '@/components/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-const UNIT_GRAMS: Record<number, number> = {
-  1: 1,
-  2: 1000,
-  4: 1000,
-};
+function defaultGrams(unitId: number, units: Array<{ id: number; gramsPerUnit: number | null }>) {
+  const unit = units.find((item) => item.id === unitId);
+  return unit?.gramsPerUnit && unit.gramsPerUnit > 0 ? unit.gramsPerUnit : 1;
+}
 
 export const FormIngredient = ({
   type = 'create',
@@ -30,16 +30,32 @@ export const FormIngredient = ({
   lossBake?: number;
 }) => {
   const mutation = useCreateOrUpdateIngredient(type, ingredientId);
+  const unitsQuery = useUnits();
+  const units = unitsQuery.data ?? [];
 
   const [form, setForm] = useState({
     name: name,
     unitId: unitId,
-    gramsPerUnit: gramsPerUnit ?? UNIT_GRAMS[unitId] ?? 1,
+    gramsPerUnit: gramsPerUnit ?? 1,
     lossCold: lossCold,
     lossFry: lossFry,
     lossBoil: lossBoil,
     lossBake: lossBake,
   });
+  const [unitReady, setUnitReady] = useState(gramsPerUnit !== undefined);
+
+  useEffect(() => {
+    if (unitReady || units.length === 0) {
+      return;
+    }
+
+    setForm((current) => ({
+      ...current,
+      unitId: current.unitId || units[0].id,
+      gramsPerUnit: defaultGrams(current.unitId || units[0].id, units),
+    }));
+    setUnitReady(true);
+  }, [unitReady, units]);
 
   const coefficientsValid =
     form.gramsPerUnit > 0 &&
@@ -47,7 +63,7 @@ export const FormIngredient = ({
     form.lossFry > 0 &&
     form.lossBoil > 0 &&
     form.lossBake > 0;
-  const canSave = form.name.trim().length > 0 && coefficientsValid;
+  const canSave = form.name.trim().length > 0 && coefficientsValid && units.length > 0;
 
   function handleSubmit() {
     mutation.mutate({
@@ -59,6 +75,14 @@ export const FormIngredient = ({
       lossBoil: form.lossBoil,
       lossBake: form.lossBake,
     });
+  }
+
+  if (unitsQuery.isLoading) {
+    return <p className="text-muted">Загружаем единицы…</p>;
+  }
+
+  if (unitsQuery.error) {
+    return <p className="text-clay-600">{unitsQuery.error.message}</p>;
   }
 
   return (
@@ -82,16 +106,15 @@ export const FormIngredient = ({
                 ...form,
                 unitId: nextUnitId,
                 gramsPerUnit:
-                  type === 'create'
-                    ? (UNIT_GRAMS[nextUnitId] ?? form.gramsPerUnit)
-                    : form.gramsPerUnit,
+                  type === 'create' ? defaultGrams(nextUnitId, units) : form.gramsPerUnit,
               });
             }}
           >
-            <option value="1">гр.</option>
-            <option value="2">кг.</option>
-            <option value="3">шт.</option>
-            <option value="4">л.</option>
+            {units.map((unit) => (
+              <option key={unit.id} value={unit.id}>
+                {unit.name}
+              </option>
+            ))}
           </select>
         </Field>
         <Field label="Грамм на единицу">

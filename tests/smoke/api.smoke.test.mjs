@@ -60,6 +60,10 @@ async function getJson(path, cookie) {
 
 describe('API smoke', () => {
   it('serves catalog, plans, session and shopping data after login', async () => {
+    const health = await getJson('/health');
+    assert.equal(health.response.status, 200, 'GET /health should be public');
+    assert.equal(health.body.status, 'ok');
+
     const anonymous = await getJson('/recipes');
     assert.equal(anonymous.response.status, 401, 'GET /recipes should require a session');
 

@@ -1,6 +1,5 @@
 import * as React from 'react';
 import { Outlet, createRootRoute, Link, useNavigate, useRouterState } from '@tanstack/react-router';
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import { cn } from '@/lib/cn';
 import { roleLabel, useAuth } from '@/auth';
 import { Button, StatusMessage, buttonClass } from '@/components/ui';
@@ -112,11 +111,6 @@ function RootComponent() {
           <Outlet />
         </main>
       </div>
-      {import.meta.env.DEV ? (
-        <div className="print:hidden">
-          <TanStackRouterDevtools />
-        </div>
-      ) : null}
     </React.Fragment>
   );
 }

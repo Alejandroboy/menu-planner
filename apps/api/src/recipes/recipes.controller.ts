@@ -1,5 +1,6 @@
 import { ApiTags } from '@nestjs/swagger';
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { ListQueryDto } from '@/common/list-query.dto';
 import { RecipesService } from '@/recipes/recipes.service';
 import { CreateRecipeDto } from '@/recipes/dto/create-recipe.dto';
 import { UpdateRecipeDto } from '@/recipes/dto/update-recipe.dto';
@@ -12,8 +13,8 @@ export class RecipesController {
   constructor(private readonly recipesService: RecipesService) {}
 
   @Get()
-  findAll() {
-    return this.recipesService.findAll();
+  findAll(@Query() query: ListQueryDto) {
+    return this.recipesService.findAll(query);
   }
 
   @Get(':id')

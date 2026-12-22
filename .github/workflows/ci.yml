@@ -53,3 +53,54 @@ jobs:
       - run: yarn workspace @menu-planner/api exec prisma migrate deploy
       - run: yarn workspace @menu-planner/api prisma:seed
       - run: yarn test:api
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: menu_planner
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d menu_planner"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/menu_planner?schema=public
+      AUTH_PASSWORD: ci-password
+      AUTH_SECRET: ci-secret
+      NODE_ENV: test
+      API_URL: http://localhost:3000/api
+      WEB_URL: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn workspace @menu-planner/api prisma:generate
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: yarn workspace @menu-planner/api exec prisma migrate deploy
+      - run: yarn workspace @menu-planner/api prisma:seed
+      - run: yarn workspace @menu-planner/api build
+      - run: yarn playwright install --with-deps chromium
+      - name: Start API and web
+        run: |
+          yarn workspace @menu-planner/api start &
+          yarn workspace @menu-planner/web dev --host 127.0.0.1 &
+          for i in $(seq 1 40); do
+            if curl -sf http://localhost:3000/api/health >/dev/null && curl -sf http://localhost:5173 >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API or web did not become ready"
+          exit 1
+      - run: yarn test:smoke
+      - run: yarn test:e2e

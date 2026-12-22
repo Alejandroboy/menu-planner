@@ -20,8 +20,9 @@ cd ../..
 
 # 5. Запустить
 yarn dev
-# API  → http://localhost:3000/api/v1
+# API  → http://localhost:3000/api
 # Docs → http://localhost:3000/api/docs
+# Health → http://localhost:3000/api/health
 # Web  → http://localhost:5173
 ```
 
@@ -29,7 +30,7 @@ yarn dev
 
 | Слой        | Технология                    |
 | ----------- | ----------------------------- |
-| Backend     | NestJS + Fastify              |
+| Backend     | NestJS + Express              |
 | ORM         | Prisma                        |
 | База данных | PostgreSQL 16                 |
 | Frontend    | React + Vite + TanStack Query |
@@ -64,4 +65,4 @@ yarn test:e2e     # Playwright e2e
 yarn test:all     # unit + API + смок + e2e
 ```
 
-Смок и e2e рассчитаны на локальный стек (`docker compose up -d` и `yarn dev`). Первый вход: логин `admin` (или `AUTH_USERNAME`) и пароль из `apps/api/.env`. Каталог закрыт без сессии. Pre-push гоняет `lint`, `typecheck` и unit-тесты. CI на GitHub Actions повторяет эти три проверки и отдельно гоняет API-интеграцию на Postgres.
+Смок и e2e рассчитаны на локальный стек (`docker compose up -d` и `yarn dev`). Первый вход: логин `admin` (или `AUTH_USERNAME`) и пароль из `apps/api/.env`. Каталог закрыт без сессии. Pre-push гоняет `lint`, `typecheck` и unit-тесты. CI на GitHub Actions повторяет эти три проверки, гоняет API-интеграцию на Postgres и отдельно поднимает API с Vite для smoke и Playwright e2e.

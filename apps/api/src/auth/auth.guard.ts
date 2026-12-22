@@ -53,7 +53,7 @@ export class SessionAuthGuard implements CanActivate {
     if (rawPath.startsWith('/api/docs') || path.startsWith('/docs')) {
       return true;
     }
-    if (method === 'GET' && path === '/auth/session') {
+    if (method === 'GET' && (path === '/auth/session' || path === '/health')) {
       return true;
     }
     if (method === 'POST' && (path === '/auth/login' || path === '/auth/logout')) {
