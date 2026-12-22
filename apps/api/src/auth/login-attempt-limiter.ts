@@ -1,5 +1,6 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { Request } from 'express';
+import { PrismaService } from '@/prisma/prisma.service';
 
 const DEFAULT_MAX_ATTEMPTS = 5;
 const DEFAULT_WINDOW_MS = 15 * 60 * 1000;
@@ -10,46 +11,98 @@ type AttemptWindow = {
   resetAt: number;
 };
 
+export type AttemptStore = {
+  get(ip: string): Promise<AttemptWindow | null>;
+  set(ip: string, value: AttemptWindow): Promise<void>;
+  delete(ip: string): Promise<void>;
+};
+
+export class MemoryAttemptStore implements AttemptStore {
+  private readonly attempts = new Map<string, AttemptWindow>();
+
+  async get(ip: string) {
+    return this.attempts.get(ip) ?? null;
+  }
+
+  async set(ip: string, value: AttemptWindow) {
+    this.attempts.set(ip, value);
+  }
+
+  async delete(ip: string) {
+    this.attempts.delete(ip);
+  }
+}
+
+export class PrismaAttemptStore implements AttemptStore {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async get(ip: string) {
+    const row = await this.prisma.loginAttempt.findUnique({ where: { ip } });
+    if (!row) return null;
+    return { count: row.count, resetAt: row.resetAt.getTime() };
+  }
+
+  async set(ip: string, value: AttemptWindow) {
+    await this.prisma.loginAttempt.upsert({
+      where: { ip },
+      create: { ip, count: value.count, resetAt: new Date(value.resetAt) },
+      update: { count: value.count, resetAt: new Date(value.resetAt) },
+    });
+  }
+
+  async delete(ip: string) {
+    await this.prisma.loginAttempt.deleteMany({ where: { ip } });
+  }
+}
+
 @Injectable()
 export class LoginAttemptLimiter {
-  private readonly attempts = new Map<string, AttemptWindow>();
+  private readonly store: AttemptStore;
   private readonly maxAttempts: number;
   private readonly windowMs: number;
   private readonly now: () => number;
 
-  constructor(options: { maxAttempts?: number; windowMs?: number; now?: () => number } = {}) {
+  constructor(
+    options: {
+      store?: AttemptStore;
+      maxAttempts?: number;
+      windowMs?: number;
+      now?: () => number;
+    } = {},
+  ) {
+    this.store = options.store ?? new MemoryAttemptStore();
     this.maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
     this.windowMs = options.windowMs ?? DEFAULT_WINDOW_MS;
     this.now = options.now ?? (() => Date.now());
   }
 
-  assertAllowed(ip: string) {
-    this.forgetExpired(ip);
-    const entry = this.attempts.get(ip);
+  async assertAllowed(ip: string) {
+    const entry = await this.current(ip);
     if (entry && entry.count >= this.maxAttempts) {
       throw new HttpException(LOCKED_MESSAGE, HttpStatus.TOO_MANY_REQUESTS);
     }
   }
 
-  recordFailure(ip: string) {
-    this.forgetExpired(ip);
-    const current = this.attempts.get(ip);
+  async recordFailure(ip: string) {
+    const current = await this.current(ip);
     if (!current) {
-      this.attempts.set(ip, { count: 1, resetAt: this.now() + this.windowMs });
+      await this.store.set(ip, { count: 1, resetAt: this.now() + this.windowMs });
       return;
     }
-    current.count += 1;
+    await this.store.set(ip, { count: current.count + 1, resetAt: current.resetAt });
   }
 
-  reset(ip: string) {
-    this.attempts.delete(ip);
+  async reset(ip: string) {
+    await this.store.delete(ip);
   }
 
-  private forgetExpired(ip: string) {
-    const entry = this.attempts.get(ip);
+  private async current(ip: string) {
+    const entry = await this.store.get(ip);
     if (entry && entry.resetAt <= this.now()) {
-      this.attempts.delete(ip);
+      await this.store.delete(ip);
+      return null;
     }
+    return entry;
   }
 }
 

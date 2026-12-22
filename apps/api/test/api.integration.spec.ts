@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { INestApplication } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { createTestApp } from './create-app';
 import { requireAuthPassword } from './load-env';
@@ -15,6 +16,9 @@ describe('API integration', () => {
 
   before(async () => {
     password = requireAuthPassword();
+    const prisma = new PrismaClient();
+    await prisma.loginAttempt.deleteMany();
+    await prisma.$disconnect();
     app = await createTestApp();
     agent = request.agent(app.getHttpServer());
   });
@@ -23,10 +27,9 @@ describe('API integration', () => {
     await app.close();
   });
 
-  it('keeps reads public and rejects anonymous writes', async () => {
+  it('rejects anonymous reads and writes', async () => {
     const recipes = await request(app.getHttpServer()).get('/api/recipes');
-    assert.equal(recipes.status, 200);
-    assert.equal(Array.isArray(recipes.body), true);
+    assert.equal(recipes.status, 401);
 
     const created = await request(app.getHttpServer())
       .post('/api/recipes')
@@ -34,18 +37,24 @@ describe('API integration', () => {
     assert.equal(created.status, 401);
   });
 
-  it('rejects a wrong password and accepts the configured one', async () => {
+  it('rejects a wrong password and accepts the bootstrap admin', async () => {
     const denied = await request(app.getHttpServer())
       .post('/api/auth/login')
-      .send({ password: 'definitely-wrong' });
+      .send({ username: 'admin', password: 'definitely-wrong' });
     assert.equal(denied.status, 401);
 
-    const login = await agent.post('/api/auth/login').send({ password });
+    const login = await agent.post('/api/auth/login').send({ username: 'admin', password });
     assert.equal(login.status, 201);
     assert.equal(login.body.authenticated, true);
+    assert.equal(login.body.user.role, 'ADMIN');
 
     const session = await agent.get('/api/auth/session');
     assert.equal(session.body.authenticated, true);
+    assert.equal(session.body.user.username, 'admin');
+
+    const recipes = await agent.get('/api/recipes');
+    assert.equal(recipes.status, 200);
+    assert.equal(Array.isArray(recipes.body), true);
   });
 
   it('validates recipe payload and servings', async () => {
@@ -131,7 +140,7 @@ describe('API integration', () => {
     assert.equal(nestedPatch.status, 404);
     assert.equal(nestedDelete.status, 404);
 
-    const recipeDetail = await request(app.getHttpServer()).get(`/api/recipes/${recipeId}`);
+    const recipeDetail = await agent.get(`/api/recipes/${recipeId}`);
     assert.equal(recipeDetail.status, 200);
     assert.equal(recipeDetail.body.ingredients[0].ingredient.name, `${stamp}-морковь`);
     assert.equal(recipeDetail.body.ingredients[0].ingredient.lossCold, 1);
@@ -182,10 +191,10 @@ describe('API integration', () => {
     assert.equal(updatedItem.status, 200);
     assert.equal(updatedItem.body.servings, 4);
 
-    const planDetail = await request(app.getHttpServer()).get(`/api/menu-plans/${planId}`);
+    const planDetail = await agent.get(`/api/menu-plans/${planId}`);
     assert.equal(planDetail.body.items[0].recipe.name, `${stamp}-суп`);
 
-    const shopping = await request(app.getHttpServer()).get(`/api/shopping/${planId}`);
+    const shopping = await agent.get(`/api/shopping/${planId}`);
     assert.equal(shopping.status, 200);
     assert.equal(shopping.body[0].name, `${stamp}-морковь`);
     assert.equal(shopping.body[0].grams, 600);
@@ -252,16 +261,12 @@ describe('API integration', () => {
     assert.equal(scaled.status, 200);
     assert.equal(scaled.body.items[0].servings, 1);
 
-    const combined = await request(app.getHttpServer()).get(
-      `/api/shopping?planIds=${plan.body.id},${copy.body.id}`,
-    );
+    const combined = await agent.get(`/api/shopping?planIds=${plan.body.id},${copy.body.id}`);
     assert.equal(combined.status, 200);
     assert.equal(combined.body[0].name, `${stamp}-лук`);
     assert.equal(combined.body[0].grams, 500);
 
-    const week = await request(app.getHttpServer()).get(
-      '/api/shopping?from=2026-12-21&to=2026-12-27',
-    );
+    const week = await agent.get('/api/shopping?from=2026-12-21&to=2026-12-27');
     assert.equal(week.status, 200);
     assert.equal(
       week.body.some((line: { name: string; grams: number }) => line.name === `${stamp}-лук`),
@@ -275,25 +280,66 @@ describe('API integration', () => {
   });
 
   it('returns 404 for a missing recipe and shopping plan', async () => {
-    const recipe = await request(app.getHttpServer()).get('/api/recipes/999999');
-    const shopping = await request(app.getHttpServer()).get('/api/shopping/999999');
-    const combinedMissing = await request(app.getHttpServer()).get('/api/shopping');
+    const recipe = await agent.get('/api/recipes/999999');
+    const shopping = await agent.get('/api/shopping/999999');
+    const combinedMissing = await agent.get('/api/shopping');
     assert.equal(recipe.status, 404);
     assert.equal(shopping.status, 404);
     assert.equal(combinedMissing.status, 400);
+  });
+
+  it('lets a guest read the catalog and blocks writes', async () => {
+    const created = await agent.post('/api/users').send({
+      username: `${stamp}-guest`,
+      password: 'guest-pass',
+      role: 'GUEST',
+    });
+    assert.equal(created.status, 201);
+
+    const guest = request.agent(app.getHttpServer());
+    const login = await guest
+      .post('/api/auth/login')
+      .send({ username: `${stamp}-guest`, password: 'guest-pass' });
+    assert.equal(login.status, 201);
+
+    const recipes = await guest.get('/api/recipes');
+    assert.equal(recipes.status, 200);
+
+    const blocked = await guest
+      .post('/api/recipes')
+      .send({ name: `${stamp}-guest-write`, defaultServings: 1 });
+    assert.equal(blocked.status, 403);
+
+    const users = await guest.get('/api/users');
+    assert.equal(users.status, 403);
+  });
+
+  it('revokes a session on logout', async () => {
+    const isolated = request.agent(app.getHttpServer());
+    const login = await isolated.post('/api/auth/login').send({ username: 'admin', password });
+    assert.equal(login.status, 201);
+    const cookie = login.headers['set-cookie'];
+
+    const logout = await isolated.post('/api/auth/logout');
+    assert.equal(logout.status, 201);
+
+    const reused = await request(app.getHttpServer()).get('/api/recipes').set('Cookie', cookie);
+    assert.equal(reused.status, 401);
   });
 
   it('locks login after five failed passwords', async () => {
     for (let i = 0; i < 5; i += 1) {
       const denied = await request(app.getHttpServer())
         .post('/api/auth/login')
-        .send({ password: 'definitely-wrong' });
+        .set('X-Forwarded-For', '203.0.113.10')
+        .send({ username: 'admin', password: 'definitely-wrong' });
       assert.equal(denied.status, 401);
     }
 
     const locked = await request(app.getHttpServer())
       .post('/api/auth/login')
-      .send({ password });
+      .set('X-Forwarded-For', '203.0.113.10')
+      .send({ username: 'admin', password });
     assert.equal(locked.status, 429);
     assert.equal(locked.body.message, 'Слишком много попыток входа. Попробуйте через 15 минут.');
   });

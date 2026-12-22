@@ -1,30 +1,81 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
-import { Request } from 'express';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthService } from '@/auth/auth.service';
+import { AuthenticatedRequest } from '@/auth/auth.types';
+import { canWriteCatalog, isAdmin } from '@/auth/roles';
 
 @Injectable()
-export class WriteAuthGuard implements CanActivate {
+export class SessionAuthGuard implements CanActivate {
   constructor(private readonly authService: AuthService) {}
 
-  canActivate(context: ExecutionContext) {
-    const request = context.switchToHttp().getRequest<Request>();
+  async canActivate(context: ExecutionContext) {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const method = request.method.toUpperCase();
+    const path = this.routePath(request.path);
 
-    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+    if (method === 'OPTIONS') {
       return true;
     }
 
-    if (
-      method === 'POST' &&
-      (request.path.endsWith('/auth/login') || request.path.endsWith('/auth/logout'))
-    ) {
+    if (this.isPublic(method, path, request.path)) {
       return true;
     }
 
-    if (this.authService.isAuthenticated(request)) {
-      return true;
+    const session = await this.authService.getSession(request);
+    if (!session) {
+      throw new UnauthorizedException('Нужно войти, чтобы открыть кухню');
     }
 
-    throw new UnauthorizedException('Нужно войти, чтобы сохранить изменения');
+    request.user = session.user;
+    request.sessionId = session.id;
+
+    if (this.isAdminPath(path) && !isAdmin(session.user.role)) {
+      throw new ForbiddenException('Это действие доступно только админу');
+    }
+
+    if (this.isWrite(method) && !this.isSelfService(path) && !canWriteCatalog(session.user.role)) {
+      throw new ForbiddenException('Эта роль может только смотреть данные');
+    }
+
+    return true;
+  }
+
+  private routePath(path: string) {
+    return path.startsWith('/api/') ? path.slice(4) : path;
+  }
+
+  private isPublic(method: string, path: string, rawPath: string) {
+    if (rawPath.startsWith('/api/docs') || path.startsWith('/docs')) {
+      return true;
+    }
+    if (method === 'GET' && path === '/auth/session') {
+      return true;
+    }
+    if (method === 'POST' && (path === '/auth/login' || path === '/auth/logout')) {
+      return true;
+    }
+    return false;
+  }
+
+  private isAdminPath(path: string) {
+    return (
+      path === '/users' ||
+      path.startsWith('/users/') ||
+      path === '/audit' ||
+      path.startsWith('/audit/')
+    );
+  }
+
+  private isSelfService(path: string) {
+    return path === '/auth/password' || path === '/auth/revoke-sessions';
+  }
+
+  private isWrite(method: string) {
+    return method !== 'GET' && method !== 'HEAD';
   }
 }

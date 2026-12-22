@@ -25,7 +25,7 @@ export const Route = createFileRoute('/menu-plans/')({
 function MenuPlansPage() {
   const { data, isLoading, error } = useMenuPlans();
   const mutation = useDeleteMenuPlan();
-  const { authenticated } = useAuth();
+  const { canWrite } = useAuth();
   const [query, setQuery] = useState('');
 
   const plans = sortPlansByDateDesc((data ?? []) as MenuPlan[]);
@@ -50,7 +50,7 @@ function MenuPlansPage() {
         title="Планы меню"
         description="Соберите блюда на день и получите список покупок."
         actions={
-          authenticated ? (
+          canWrite ? (
             <Link to="/menu-plans/new" className={buttonClass()}>
               <IconPlus />
               Новый план
@@ -74,7 +74,7 @@ function MenuPlansPage() {
               : 'Создайте первый план и добавьте в него рецепты.'
           }
           action={
-            query || !authenticated ? null : (
+            query || !canWrite ? null : (
               <Link to="/menu-plans/new" className={buttonClass()}>
                 Создать план
               </Link>
@@ -100,7 +100,7 @@ function MenuPlansPage() {
                       {itemCount} {pluralize(itemCount, 'блюдо', 'блюда', 'блюд')}
                     </p>
                   </Link>
-                  {authenticated ? (
+                  {canWrite ? (
                     <DeleteButton
                       label={`Удалить план ${plan.name}`}
                       confirmMessage={`Удалить план «${plan.name}»?`}

@@ -1,37 +1,59 @@
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'crypto';
 
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30;
+const SCRYPT_N = 16384;
+const SCRYPT_R = 8;
+const SCRYPT_P = 1;
+const SCRYPT_KEYLEN = 64;
 
-export function hashSecret(value: string) {
-  return createHmac('sha256', 'menu-planner-password').update(value).digest();
+function scrypt(
+  password: string,
+  salt: Buffer,
+  keylen: number,
+  options: { N: number; r: number; p: number },
+) {
+  return new Promise<Buffer>((resolve, reject) => {
+    scryptCallback(password, salt, keylen, options, (error, derived) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve(derived);
+    });
+  });
 }
 
-export function passwordsMatch(input: string, expected: string) {
-  const left = hashSecret(input);
-  const right = hashSecret(expected);
-  return timingSafeEqual(left, right);
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16);
+  const derived = await scrypt(password, salt, SCRYPT_KEYLEN, {
+    N: SCRYPT_N,
+    r: SCRYPT_R,
+    p: SCRYPT_P,
+  });
+  return `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString('base64url')}$${derived.toString('base64url')}`;
 }
 
-export function createSessionToken(secret: string, now = Date.now()) {
-  const expiresAt = String(now + SESSION_TTL_MS);
-  const signature = createHmac('sha256', secret).update(expiresAt).digest('base64url');
-  return `${expiresAt}.${signature}`;
-}
-
-export function isSessionTokenValid(token: string | undefined, secret: string, now = Date.now()) {
-  if (!token) return false;
-  const [expiresAt, signature] = token.split('.');
-  if (!expiresAt || !signature) return false;
-
-  const expected = createHmac('sha256', secret).update(expiresAt).digest('base64url');
-  const left = Buffer.from(signature);
-  const right = Buffer.from(expected);
-  if (left.length !== right.length || !timingSafeEqual(left, right)) {
+export async function passwordMatches(password: string, stored: string) {
+  const [scheme, n, r, p, salt, hash] = stored.split('$');
+  if (scheme !== 'scrypt' || !n || !r || !p || !salt || !hash) {
     return false;
   }
 
-  const expires = Number(expiresAt);
-  return Number.isFinite(expires) && expires > now;
+  const derived = await scrypt(password, Buffer.from(salt, 'base64url'), SCRYPT_KEYLEN, {
+    N: Number(n),
+    r: Number(r),
+    p: Number(p),
+  });
+  const expected = Buffer.from(hash, 'base64url');
+  return derived.length === expected.length && timingSafeEqual(derived, expected);
+}
+
+export function createSessionToken() {
+  return randomBytes(32).toString('base64url');
+}
+
+export function hashSessionToken(token: string) {
+  return createHash('sha256').update(token).digest('hex');
 }
 
 export function readCookie(header: string | undefined, name: string) {
@@ -43,6 +65,10 @@ export function readCookie(header: string | undefined, name: string) {
     }
   }
   return undefined;
+}
+
+export function normalizeUsername(value: string) {
+  return value.trim().toLowerCase();
 }
 
 export const SESSION_COOKIE = 'menu_session';

@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { Outlet, createRootRoute, Link } from '@tanstack/react-router';
+import { Outlet, createRootRoute, Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import { cn } from '@/lib/cn';
-import { useAuth } from '@/auth';
-import { Button, buttonClass } from '@/components/ui';
+import { roleLabel, useAuth } from '@/auth';
+import { Button, StatusMessage, buttonClass } from '@/components/ui';
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -19,7 +19,24 @@ const navItems = [
 ] as const;
 
 function RootComponent() {
-  const { authenticated, logout } = useAuth();
+  const { authenticated, isAdmin, isLoading, logout, user } = useAuth();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const onLogin = pathname === '/login';
+
+  React.useEffect(() => {
+    if (!isLoading && !authenticated && !onLogin) {
+      void navigate({ to: '/login' });
+    }
+  }, [authenticated, isLoading, navigate, onLogin]);
+
+  if (isLoading) {
+    return <StatusMessage title="Проверяем вход…" />;
+  }
+
+  if (!authenticated && !onLogin) {
+    return <StatusMessage title="Нужно войти…" />;
+  }
 
   return (
     <React.Fragment>
@@ -36,24 +53,53 @@ function RootComponent() {
               </span>
             </Link>
             <div className="flex flex-wrap items-center gap-2">
-              <nav className="flex flex-wrap gap-1">
-                {navItems.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className={cn(
-                      'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
-                      '[&.active]:bg-forest-600 [&.active]:text-cream',
-                    )}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </nav>
               {authenticated ? (
-                <Button variant="secondary" onClick={() => logout()}>
-                  Выйти
-                </Button>
+                <nav className="flex flex-wrap gap-1">
+                  {navItems.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className={cn(
+                        'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
+                        '[&.active]:bg-forest-600 [&.active]:text-cream',
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                  {isAdmin ? (
+                    <>
+                      <Link
+                        to="/users"
+                        className={cn(
+                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
+                          '[&.active]:bg-forest-600 [&.active]:text-cream',
+                        )}
+                      >
+                        Люди
+                      </Link>
+                      <Link
+                        to="/journal"
+                        className={cn(
+                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
+                          '[&.active]:bg-forest-600 [&.active]:text-cream',
+                        )}
+                      >
+                        Журнал
+                      </Link>
+                    </>
+                  ) : null}
+                </nav>
+              ) : null}
+              {authenticated ? (
+                <>
+                  <Link to="/account" className={buttonClass({ variant: 'secondary' })}>
+                    {user ? `${user.username} · ${roleLabel(user.role)}` : 'Аккаунт'}
+                  </Link>
+                  <Button variant="secondary" onClick={() => logout()}>
+                    Выйти
+                  </Button>
+                </>
               ) : (
                 <Link to="/login" className={buttonClass({ variant: 'secondary' })}>
                   Войти

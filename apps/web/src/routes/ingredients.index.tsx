@@ -23,7 +23,7 @@ export const Route = createFileRoute('/ingredients/')({
 function IngredientsPage() {
   const { data, isLoading, error } = useIngredients();
   const mutation = useDeleteIngredient();
-  const { authenticated } = useAuth();
+  const { canWrite } = useAuth();
   const [query, setQuery] = useState('');
 
   const ingredients = (data ?? []) as Ingredient[];
@@ -50,7 +50,7 @@ function IngredientsPage() {
         title="Ингредиенты"
         description="Продукты, единицы измерения и коэффициенты выхода после обработки."
         actions={
-          authenticated ? (
+          canWrite ? (
             <Link to="/ingredients/new" className={buttonClass()}>
               <IconPlus />
               Новый ингредиент
@@ -74,7 +74,7 @@ function IngredientsPage() {
             query ? 'Попробуйте другое название.' : 'Добавьте продукты, чтобы собирать рецепты.'
           }
           action={
-            query || !authenticated ? null : (
+            query || !canWrite ? null : (
               <Link to="/ingredients/new" className={buttonClass()}>
                 Создать ингредиент
               </Link>
@@ -97,7 +97,7 @@ function IngredientsPage() {
                     {ingredient.gramsPerUnit ? ` · ${ingredient.gramsPerUnit} г` : ''}
                   </p>
                 </Link>
-                {authenticated ? (
+                {canWrite ? (
                   <DeleteButton
                     label={`Удалить ингредиент ${ingredient.name}`}
                     confirmMessage={`Удалить ингредиент «${ingredient.name}»?`}

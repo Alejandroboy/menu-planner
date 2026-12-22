@@ -5,6 +5,7 @@ export const apiUrl = process.env.API_URL ?? 'http://localhost:3000/api';
 
 export async function login(page: Page) {
   await page.goto('/login');
+  await page.getByLabel('Логин').fill(process.env.AUTH_USERNAME ?? 'admin');
   await page.getByLabel('Пароль').fill(requireAuthPassword());
   await page.getByRole('button', { name: 'Войти' }).click();
   await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible();

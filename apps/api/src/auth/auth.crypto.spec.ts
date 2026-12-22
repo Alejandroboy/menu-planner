@@ -2,32 +2,31 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   createSessionToken,
-  isSessionTokenValid,
-  passwordsMatch,
+  hashPassword,
+  hashSessionToken,
+  normalizeUsername,
+  passwordMatches,
   readCookie,
 } from './auth.crypto';
 
 describe('auth crypto', () => {
-  it('accepts the configured password and rejects another one', () => {
-    assert.equal(passwordsMatch('kitchen-secret', 'kitchen-secret'), true);
-    assert.equal(passwordsMatch('wrong', 'kitchen-secret'), false);
+  it('hashes a password and rejects another one', async () => {
+    const stored = await hashPassword('kitchen-secret');
+    assert.equal(stored.startsWith('scrypt$'), true);
+    assert.equal(await passwordMatches('kitchen-secret', stored), true);
+    assert.equal(await passwordMatches('wrong', stored), false);
   });
 
-  it('accepts a fresh session token and rejects a tampered one', () => {
-    const token = createSessionToken('signing-secret', 1_000);
-    assert.equal(isSessionTokenValid(token, 'signing-secret', 1_000), true);
-    assert.equal(isSessionTokenValid(`${token}x`, 'signing-secret', 1_000), false);
-    assert.equal(isSessionTokenValid(token, 'other-secret', 1_000), false);
+  it('creates opaque session tokens and hashes them stably', () => {
+    const token = createSessionToken();
+    assert.equal(token.includes('.'), false);
+    assert.equal(hashSessionToken(token), hashSessionToken(token));
+    assert.notEqual(hashSessionToken(token), hashSessionToken(`${token}x`));
   });
 
-  it('rejects an expired session token', () => {
-    const token = createSessionToken('signing-secret', 1_000);
-    const thirtyOneDays = 1_000 + 1000 * 60 * 60 * 24 * 31;
-    assert.equal(isSessionTokenValid(token, 'signing-secret', thirtyOneDays), false);
-  });
-
-  it('reads a named cookie from the request header', () => {
-    assert.equal(readCookie('a=1; menu_session=abc.def; b=2', 'menu_session'), 'abc.def');
+  it('normalizes a username and reads a named cookie', () => {
+    assert.equal(normalizeUsername(' Admin '), 'admin');
+    assert.equal(readCookie('a=1; menu_session=abc; b=2', 'menu_session'), 'abc');
     assert.equal(readCookie(undefined, 'menu_session'), undefined);
   });
 });

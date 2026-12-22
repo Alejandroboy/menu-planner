@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '@/auth';
 import { Button, Card, Field, Page, PageHeader } from '@/components/ui';
 
@@ -10,12 +10,19 @@ export const Route = createFileRoute('/login')({
 function LoginPage() {
   const { login, loginError, isLoggingIn, authenticated } = useAuth();
   const navigate = useNavigate();
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+
+  useEffect(() => {
+    if (authenticated) {
+      void navigate({ to: '/' });
+    }
+  }, [authenticated, navigate]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     try {
-      await login(password);
+      await login(username, password);
       await navigate({ to: '/' });
     } catch {
       // Error text comes from auth state.
@@ -27,10 +34,18 @@ function LoginPage() {
       <PageHeader
         eyebrow="Доступ"
         title={authenticated ? 'Вы уже вошли' : 'Вход'}
-        description="Просмотр открыт всем. Чтобы менять рецепты, планы и продукты, нужен пароль."
+        description="Каталог, планы и закупка открываются после входа. Первый админ — логин admin и пароль кухни."
       />
       <Card className="max-w-md">
         <form onSubmit={handleSubmit}>
+          <Field label="Логин">
+            <input
+              className="field"
+              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+            />
+          </Field>
           <Field label="Пароль">
             <input
               className="field"
@@ -41,7 +56,7 @@ function LoginPage() {
             />
           </Field>
           {loginError ? <p className="mt-3 text-sm text-clay-600">{loginError}</p> : null}
-          <Button type="submit" className="mt-6" disabled={!password || isLoggingIn}>
+          <Button type="submit" className="mt-6" disabled={!username || !password || isLoggingIn}>
             {isLoggingIn ? 'Входим…' : 'Войти'}
           </Button>
         </form>

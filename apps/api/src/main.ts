@@ -12,8 +12,8 @@ async function bootstrap() {
   const port = config.get<number>('PORT', 3000);
   const production = config.get<string>('NODE_ENV') === 'production';
 
-  if (production && (!config.get('AUTH_PASSWORD') || !config.get('AUTH_SECRET'))) {
-    throw new Error('AUTH_PASSWORD and AUTH_SECRET are required in production');
+  if (production && !config.get('AUTH_PASSWORD')) {
+    throw new Error('AUTH_PASSWORD is required in production');
   }
 
   configureApp(app);

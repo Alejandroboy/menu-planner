@@ -38,7 +38,7 @@ function MenuPlanPage() {
   const { menuPlanId } = Route.useParams();
   const { data, isLoading, error } = useMenuPlan(Number(menuPlanId));
   const mutation = useMenuPlanItem(MutationType.DELETE, Number(menuPlanId));
-  const { authenticated } = useAuth();
+  const { canWrite } = useAuth();
 
   if (isLoading) {
     return <StatusMessage title="Загружаем план…" />;
@@ -64,7 +64,7 @@ function MenuPlanPage() {
           title={plan.name}
           description={formatDate(plan.date)}
           actions={
-            authenticated ? (
+            canWrite ? (
               <>
                 <Link
                   to="/menu-plans/$menuPlanId/update"
@@ -94,7 +94,7 @@ function MenuPlanPage() {
           />
         </div>
 
-        {authenticated ? (
+        {canWrite ? (
           <PlanCopyTools
             menuPlanId={Number(menuPlanId)}
             planName={plan.name}
@@ -108,7 +108,7 @@ function MenuPlanPage() {
             title="В плане пока нет блюд"
             description="Добавьте завтрак, обед или ужин — список покупок посчитается сам."
             action={
-              authenticated ? (
+              canWrite ? (
                 <Link
                   to="/menu-plans/$menuPlanId/item"
                   params={{ menuPlanId }}
@@ -133,7 +133,7 @@ function MenuPlanPage() {
                   title={mealLabels[mealType]}
                   menuPlanId={menuPlanId}
                   items={items}
-                  canEdit={authenticated}
+                  canEdit={canWrite}
                   onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
                 />
               ))}
@@ -142,7 +142,7 @@ function MenuPlanPage() {
                   title="Без типа"
                   menuPlanId={menuPlanId}
                   items={untyped}
-                  canEdit={authenticated}
+                  canEdit={canWrite}
                   onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
                 />
               ) : null}

@@ -25,7 +25,7 @@ export const Route = createFileRoute('/recipes/')({
 function RecipesPage() {
   const { data, isLoading, error } = useRecipes();
   const mutation = useDeleteRecipe();
-  const { authenticated } = useAuth();
+  const { canWrite } = useAuth();
   const [query, setQuery] = useState('');
 
   const recipes = (data ?? []) as Recipe[];
@@ -50,7 +50,7 @@ function RecipesPage() {
         title="Рецепты"
         description="Состав блюд, вес порции и число ингредиентов."
         actions={
-          authenticated ? (
+          canWrite ? (
             <Link to="/recipes/new" className={buttonClass()}>
               <IconPlus />
               Новый рецепт
@@ -74,7 +74,7 @@ function RecipesPage() {
             query ? 'Попробуйте другое название.' : 'Добавьте первое блюдо, чтобы собирать меню.'
           }
           action={
-            query || !authenticated ? null : (
+            query || !canWrite ? null : (
               <Link to="/recipes/new" className={buttonClass()}>
                 Создать рецепт
               </Link>
@@ -106,7 +106,7 @@ function RecipesPage() {
                       <p className="mt-2 text-sm font-semibold text-clay-600">Нет веса брутто</p>
                     )}
                   </Link>
-                  {authenticated ? (
+                  {canWrite ? (
                     <DeleteButton
                       label={`Удалить рецепт ${recipe.name}`}
                       confirmMessage={`Удалить рецепт «${recipe.name}»?`}

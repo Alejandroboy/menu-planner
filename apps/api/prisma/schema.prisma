@@ -96,3 +96,57 @@ enum MealType {
 
   @@map("meal_type")
 }
+
+enum UserRole {
+  ADMIN
+  COOK
+  SHOPPER
+  GUEST
+
+  @@map("user_role")
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  username     String       @unique @db.VarChar(50)
+  passwordHash String       @db.VarChar(255)
+  role         UserRole
+  disabled     Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  sessions     Session[]
+  auditEvents  AuditEvent[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @db.VarChar(64)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model LoginAttempt {
+  ip      String   @id @db.VarChar(64)
+  count   Int
+  resetAt DateTime
+
+  @@map("login_attempts")
+}
+
+model AuditEvent {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  username  String   @db.VarChar(50)
+  action    String   @db.VarChar(20)
+  path      String   @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("audit_events")
+}

@@ -1,0 +1,118 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { UserRole } from '@prisma/client';
+import { PrismaService } from '@/prisma/prisma.service';
+import { hashPassword, normalizeUsername } from '@/auth/auth.crypto';
+import { CreateUserDto } from '@/users/dto/create-user.dto';
+import { UpdateUserDto } from '@/users/dto/update-user.dto';
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  findAll() {
+    return this.prisma.user.findMany({
+      orderBy: { username: 'asc' },
+      select: {
+        id: true,
+        username: true,
+        role: true,
+        disabled: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  async create(dto: CreateUserDto) {
+    const username = normalizeUsername(dto.username);
+    try {
+      return await this.prisma.user.create({
+        data: {
+          username,
+          passwordHash: await hashPassword(dto.password),
+          role: dto.role,
+        },
+        select: {
+          id: true,
+          username: true,
+          role: true,
+          disabled: true,
+          createdAt: true,
+        },
+      });
+    } catch (error) {
+      if (this.isUniqueConflict(error)) {
+        throw new ConflictException('Такой логин уже занят');
+      }
+      throw error;
+    }
+  }
+
+  async update(id: number, dto: UpdateUserDto, actorId: number) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    if (dto.disabled && id === actorId) {
+      throw new BadRequestException('Нельзя отключить свою учётную запись');
+    }
+
+    if (user.role === 'ADMIN' && ((dto.role && dto.role !== 'ADMIN') || dto.disabled)) {
+      await this.assertAnotherAdmin(id);
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id },
+      data: {
+        role: dto.role,
+        disabled: dto.disabled,
+        ...(dto.password ? { passwordHash: await hashPassword(dto.password) } : {}),
+      },
+      select: {
+        id: true,
+        username: true,
+        role: true,
+        disabled: true,
+        createdAt: true,
+      },
+    });
+
+    if (dto.password || dto.disabled) {
+      await this.prisma.session.deleteMany({ where: { userId: id } });
+    }
+
+    return updated;
+  }
+
+  async revokeSessions(id: number) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+    await this.prisma.session.deleteMany({ where: { userId: id } });
+    return { ok: true };
+  }
+
+  private async assertAnotherAdmin(exceptId: number) {
+    const admins = await this.prisma.user.count({
+      where: { role: UserRole.ADMIN, disabled: false, id: { not: exceptId } },
+    });
+    if (admins === 0) {
+      throw new BadRequestException('В кухне должен остаться хотя бы один админ');
+    }
+  }
+
+  private isUniqueConflict(error: unknown) {
+    return Boolean(
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      (error as { code?: string }).code === 'P2002',
+    );
+  }
+}

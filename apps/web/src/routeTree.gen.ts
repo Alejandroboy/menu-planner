@@ -9,9 +9,12 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as UsersRouteImport } from './routes/users'
 import { Route as ShoppingRouteImport } from './routes/shopping'
 import { Route as QualityRouteImport } from './routes/quality'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as JournalRouteImport } from './routes/journal'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RecipesIndexRouteImport } from './routes/recipes.index'
 import { Route as MenuPlansIndexRouteImport } from './routes/menu-plans.index'
@@ -28,6 +31,11 @@ import { Route as MenuPlansMenuPlanIdUpdateRouteImport } from './routes/menu-pla
 import { Route as MenuPlansMenuPlanIdItemRouteImport } from './routes/menu-plans_.$menuPlanId.item'
 import { Route as IngredientsIngredientIdUpdateRouteImport } from './routes/ingredients_.$ingredientId.update'
 
+const UsersRoute = UsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShoppingRoute = ShoppingRouteImport.update({
   id: '/shopping',
   path: '/shopping',
@@ -41,6 +49,16 @@ const QualityRoute = QualityRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JournalRoute = JournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -123,9 +141,12 @@ const IngredientsIngredientIdUpdateRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
   '/shopping': typeof ShoppingRoute
+  '/users': typeof UsersRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
   '/menu-plans/$menuPlanId': typeof MenuPlansMenuPlanIdRoute
@@ -143,9 +164,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
   '/shopping': typeof ShoppingRoute
+  '/users': typeof UsersRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
   '/menu-plans/$menuPlanId': typeof MenuPlansMenuPlanIdRoute
@@ -164,9 +188,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
   '/shopping': typeof ShoppingRoute
+  '/users': typeof UsersRoute
   '/ingredients/$ingredientId': typeof IngredientsIngredientIdRoute
   '/ingredients/new': typeof IngredientsNewRoute
   '/menu-plans/$menuPlanId': typeof MenuPlansMenuPlanIdRoute
@@ -186,9 +213,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
+    | '/journal'
     | '/login'
     | '/quality'
     | '/shopping'
+    | '/users'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
     | '/menu-plans/$menuPlanId'
@@ -206,9 +236,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
+    | '/journal'
     | '/login'
     | '/quality'
     | '/shopping'
+    | '/users'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
     | '/menu-plans/$menuPlanId'
@@ -226,9 +259,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/account'
+    | '/journal'
     | '/login'
     | '/quality'
     | '/shopping'
+    | '/users'
     | '/ingredients/$ingredientId'
     | '/ingredients/new'
     | '/menu-plans/$menuPlanId'
@@ -247,9 +283,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
+  JournalRoute: typeof JournalRoute
   LoginRoute: typeof LoginRoute
   QualityRoute: typeof QualityRoute
   ShoppingRoute: typeof ShoppingRoute
+  UsersRoute: typeof UsersRoute
   IngredientsIngredientIdRoute: typeof IngredientsIngredientIdRoute
   IngredientsNewRoute: typeof IngredientsNewRoute
   MenuPlansMenuPlanIdRoute: typeof MenuPlansMenuPlanIdRoute
@@ -268,6 +307,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/users': {
+      id: '/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/shopping': {
       id: '/shopping'
       path: '/shopping'
@@ -287,6 +333,20 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journal': {
+      id: '/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof JournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -399,9 +459,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
+  JournalRoute: JournalRoute,
   LoginRoute: LoginRoute,
   QualityRoute: QualityRoute,
   ShoppingRoute: ShoppingRoute,
+  UsersRoute: UsersRoute,
   IngredientsIngredientIdRoute: IngredientsIngredientIdRoute,
   IngredientsNewRoute: IngredientsNewRoute,
   MenuPlansMenuPlanIdRoute: MenuPlansMenuPlanIdRoute,

@@ -28,7 +28,7 @@ export const Route = createFileRoute('/recipes/$recipeId')({
 function RecipePage() {
   const { recipeId } = Route.useParams();
   const { data, isLoading, error } = useRecipe(Number(recipeId));
-  const { authenticated } = useAuth();
+  const { canWrite } = useAuth();
   const recipe = data as Recipe | undefined;
   const [servingsInput, setServingsInput] = useState('1');
 
@@ -64,7 +64,7 @@ function RecipePage() {
         title={recipe.name}
         description={recipe.description || 'Описание пока не добавлено.'}
         actions={
-          authenticated ? (
+          canWrite ? (
             <Link
               to="/recipes/$recipeId/update"
               params={{ recipeId }}
@@ -110,7 +110,7 @@ function RecipePage() {
 
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="font-display text-2xl">Ингредиенты</h2>
-        {authenticated ? (
+        {canWrite ? (
           <Link to="/recipes/$recipeId/item" params={{ recipeId }} className={buttonClass()}>
             <IconPlus />
             Добавить
@@ -131,7 +131,7 @@ function RecipePage() {
           title="Нет ингредиентов"
           description="Добавьте продукты, чтобы рецепт участвовал в списке покупок."
           action={
-            authenticated ? (
+            canWrite ? (
               <Link to="/recipes/$recipeId/item" params={{ recipeId }} className={buttonClass()}>
                 Добавить ингредиент
               </Link>

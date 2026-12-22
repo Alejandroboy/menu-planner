@@ -19,7 +19,7 @@ export const SmallIngredient = ({
   servings = 1,
 }: RecipeIngredient & { servings?: number }) => {
   const deleteMutation = useRecipeIngredient(MutationType.DELETE, recipeId);
-  const { authenticated } = useAuth();
+  const { canWrite } = useAuth();
   const name = ingredient?.name ?? `Ингредиент ${ingredientId}`;
   const scaledGrossWeightG = scaleGrossWeight(grossWeightG, servings);
   const weights = recipeRowWeights({
@@ -56,7 +56,7 @@ export const SmallIngredient = ({
         <div>{processingTypeHelper(processingTypeId)}</div>
         <div>Холодная обработка: {applyColdProcessing ? 'да' : 'нет'}</div>
       </div>
-      {authenticated ? (
+      {canWrite ? (
         <>
           <div className="mt-3 flex gap-2">
             <Link

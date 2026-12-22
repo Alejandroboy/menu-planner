@@ -5,8 +5,8 @@ export default async function globalSetup() {
   const webUrl = process.env.WEB_URL ?? 'http://localhost:5173';
   const api = await request.newContext();
 
-  const recipes = await api.get(`${apiUrl}/recipes`);
-  if (!recipes.ok()) {
+  const session = await api.get(`${apiUrl}/auth/session`);
+  if (!session.ok()) {
     throw new Error(`API is not ready at ${apiUrl}. Start PostgreSQL and yarn dev.`);
   }
 

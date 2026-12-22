@@ -1,9 +1,18 @@
 import { expect, test } from '@playwright/test';
+import { login } from './helpers';
 
-test('guest can browse plans, recipes, ingredients and a shopping list', async ({ page }) => {
+test('guest is sent to login before browsing the catalog', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Рецепты' })).toHaveCount(0);
+});
+
+test('signed-in user can browse plans, recipes, ingredients and a shopping list', async ({
+  page,
+}) => {
+  await login(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Соберите меню и список покупок' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Войти' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Новый рецепт' })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Рецепты' }).click();
@@ -36,10 +45,4 @@ test('guest can browse plans, recipes, ingredients and a shopping list', async (
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByRole('link', { name: 'Обзор' })).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Список покупок' })).toBeVisible();
-});
-
-test('guest is asked to sign in before editing', async ({ page }) => {
-  await page.goto('/recipes/new');
-  await expect(page.getByText('Нужно войти')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Войти' }).last()).toBeVisible();
 });

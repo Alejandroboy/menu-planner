@@ -2,8 +2,9 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthController } from '@/auth/auth.controller';
 import { AuthService } from '@/auth/auth.service';
-import { WriteAuthGuard } from '@/auth/auth.guard';
-import { LoginAttemptLimiter } from '@/auth/login-attempt-limiter';
+import { SessionAuthGuard } from '@/auth/auth.guard';
+import { LoginAttemptLimiter, PrismaAttemptStore } from '@/auth/login-attempt-limiter';
+import { PrismaService } from '@/prisma/prisma.service';
 
 @Module({
   controllers: [AuthController],
@@ -11,12 +12,15 @@ import { LoginAttemptLimiter } from '@/auth/login-attempt-limiter';
     AuthService,
     {
       provide: LoginAttemptLimiter,
-      useFactory: () => new LoginAttemptLimiter(),
+      useFactory: (prisma: PrismaService) =>
+        new LoginAttemptLimiter({ store: new PrismaAttemptStore(prisma) }),
+      inject: [PrismaService],
     },
     {
       provide: APP_GUARD,
-      useClass: WriteAuthGuard,
+      useClass: SessionAuthGuard,
     },
   ],
+  exports: [AuthService],
 })
 export class AuthModule {}

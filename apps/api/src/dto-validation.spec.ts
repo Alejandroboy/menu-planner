@@ -122,7 +122,7 @@ describe('DTO validation', () => {
       grossWeightG: 10,
       processingTypeId: 4,
     });
-    const login = await errorsOf(LoginDto, { password: '' });
+    const login = await errorsOf(LoginDto, { username: '', password: '' });
 
     assert.equal(plan.length > 0, true);
     assert.equal(row.length > 0, true);

@@ -11,7 +11,7 @@ export const Route = createFileRoute('/ingredients/$ingredientId')({
 function IngredientPage() {
   const { ingredientId } = Route.useParams();
   const { data, isLoading, error } = useIngredient(Number(ingredientId));
-  const { authenticated } = useAuth();
+  const { canWrite } = useAuth();
 
   if (isLoading) {
     return <StatusMessage title="Загружаем ингредиент…" />;
@@ -31,7 +31,7 @@ function IngredientPage() {
         title={ingredient.name ?? 'Ингредиент'}
         description="Единица измерения и коэффициенты выхода после обработки."
         actions={
-          authenticated ? (
+          canWrite ? (
             <Link
               to="/ingredients/$ingredientId/update"
               params={{ ingredientId }}

@@ -1,36 +1,62 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { UnauthorizedException } from '@nestjs/common';
-import { WriteAuthGuard } from './auth.guard';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { SessionAuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 
 function context(method: string, path: string) {
+  const request = { method, path, headers: {} };
   return {
     switchToHttp: () => ({
-      getRequest: () => ({ method, path, headers: {} }),
+      getRequest: () => request,
     }),
+    request,
   } as never;
 }
 
-describe('WriteAuthGuard', () => {
-  const anonymous = { isAuthenticated: () => false } as unknown as AuthService;
-  const signedIn = { isAuthenticated: () => true } as unknown as AuthService;
+describe('SessionAuthGuard', () => {
+  const anonymous = { getSession: async () => null } as unknown as AuthService;
+  const cook = {
+    getSession: async () => ({ id: 's1', user: { id: 2, username: 'cook', role: 'COOK' } }),
+  } as unknown as AuthService;
+  const guest = {
+    getSession: async () => ({ id: 's2', user: { id: 3, username: 'guest', role: 'GUEST' } }),
+  } as unknown as AuthService;
 
-  it('allows public reads and login without a session', () => {
-    const guard = new WriteAuthGuard(anonymous);
+  it('allows login and session checks without a cookie', async () => {
+    const guard = new SessionAuthGuard(anonymous);
 
-    assert.equal(guard.canActivate(context('GET', '/api/recipes')), true);
-    assert.equal(guard.canActivate(context('POST', '/api/auth/login')), true);
-    assert.equal(guard.canActivate(context('POST', '/api/auth/logout')), true);
+    assert.equal(await guard.canActivate(context('GET', '/api/auth/session')), true);
+    assert.equal(await guard.canActivate(context('POST', '/api/auth/login')), true);
+    assert.equal(await guard.canActivate(context('POST', '/api/auth/logout')), true);
   });
 
-  it('blocks anonymous writes and allows signed-in writes', () => {
-    const closed = new WriteAuthGuard(anonymous);
-    const open = new WriteAuthGuard(signedIn);
+  it('blocks anonymous catalog reads and writes', async () => {
+    const guard = new SessionAuthGuard(anonymous);
 
-    assert.throws(() => closed.canActivate(context('POST', '/api/recipes')), UnauthorizedException);
-    assert.equal(open.canActivate(context('PATCH', '/api/recipes/1')), true);
-    assert.equal(open.canActivate(context('DELETE', '/api/ingredients/1')), true);
+    await assert.rejects(
+      () => guard.canActivate(context('GET', '/api/recipes')),
+      UnauthorizedException,
+    );
+    await assert.rejects(
+      () => guard.canActivate(context('POST', '/api/recipes')),
+      UnauthorizedException,
+    );
+  });
+
+  it('lets a cook write catalog data and blocks a guest', async () => {
+    const cookGuard = new SessionAuthGuard(cook);
+    const guestGuard = new SessionAuthGuard(guest);
+
+    assert.equal(await cookGuard.canActivate(context('PATCH', '/api/recipes/1')), true);
+    await assert.rejects(
+      () => guestGuard.canActivate(context('DELETE', '/api/ingredients/1')),
+      ForbiddenException,
+    );
+    await assert.rejects(
+      () => cookGuard.canActivate(context('GET', '/api/users')),
+      ForbiddenException,
+    );
   });
 });
