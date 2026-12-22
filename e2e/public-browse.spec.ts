@@ -12,7 +12,7 @@ test('signed-in user can browse plans, recipes, ingredients and a shopping list'
 }) => {
   await login(page);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Соберите меню и список покупок' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Кухня на неделю' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Новый рецепт' })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Рецепты' }).click();
@@ -24,6 +24,7 @@ test('signed-in user can browse plans, recipes, ingredients and a shopping list'
     .first()
     .click();
   await expect(page.getByRole('heading', { name: 'Ингредиенты' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Печать техкарты' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Ингредиенты' }).click();
   await expect(page.getByRole('heading', { name: 'Ингредиенты', exact: true })).toBeVisible();
@@ -43,6 +44,14 @@ test('signed-in user can browse plans, recipes, ingredients and a shopping list'
   expect(copied).toContain('Список покупок');
 
   await page.emulateMedia({ media: 'print' });
-  await expect(page.getByRole('link', { name: 'Обзор' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Неделя' })).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Список покупок' })).toBeVisible();
+
+  await page.emulateMedia({ media: 'screen' });
+  await page.goto('/shopping');
+  const firstItem = page.getByRole('checkbox').first();
+  await expect(firstItem).toBeVisible();
+  await firstItem.check();
+  await page.reload();
+  await expect(page.getByRole('checkbox').first()).toBeChecked();
 });

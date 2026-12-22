@@ -9,7 +9,7 @@ export const Route = createRootRoute({
 });
 
 const navItems = [
-  { to: '/', label: 'Обзор' },
+  { to: '/', label: 'Неделя' },
   { to: '/menu-plans', label: 'Планы' },
   { to: '/shopping', label: 'Закупка' },
   { to: '/recipes', label: 'Рецепты' },

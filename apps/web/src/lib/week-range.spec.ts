@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { defaultShoppingWeekDate, weekRange } from './week-range.ts';
+import { defaultShoppingWeekDate, weekDays, weekRange } from './week-range.ts';
 
 describe('weekRange', () => {
   it('returns Monday through Sunday for a midweek date', () => {
@@ -16,6 +16,18 @@ describe('weekRange', () => {
 
   it('treats Sunday as the end of the current week', () => {
     assert.deepEqual(weekRange('2026-12-27'), { from: '2026-12-21', to: '2026-12-27' });
+  });
+
+  it('lists Monday through Sunday for a week start', () => {
+    assert.deepEqual(weekDays('2026-12-21'), [
+      '2026-12-21',
+      '2026-12-22',
+      '2026-12-23',
+      '2026-12-24',
+      '2026-12-25',
+      '2026-12-26',
+      '2026-12-27',
+    ]);
   });
 });
 

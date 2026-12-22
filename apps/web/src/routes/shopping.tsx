@@ -206,6 +206,11 @@ function ShoppingPage() {
               ? 'На этой неделе нет блюд для закупки.'
               : 'В выбранных планах пока нет блюд.'
           }
+          checklistKey={
+            mode === 'week'
+              ? `week:${range.from}:${range.to}`
+              : `plans:${[...selectedIds].sort((a, b) => a - b).join(',')}`
+          }
         />
       )}
     </Page>

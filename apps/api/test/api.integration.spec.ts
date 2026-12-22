@@ -249,6 +249,45 @@ describe('API integration', () => {
     assert.equal((await agent.delete(`/api/ingredients/${ingredientId}`)).status, 200);
   });
 
+  it('duplicates a recipe with its composition', async () => {
+    const ingredient = await agent.post('/api/ingredients').send({
+      name: `${stamp}-копия-морковь`,
+      unitId: 2,
+      gramsPerUnit: 1000,
+      lossCold: 1,
+      lossFry: 1,
+      lossBoil: 1,
+      lossBake: 1,
+    });
+    const recipe = await agent.post('/api/recipes').send({
+      name: `${stamp}-копия-суп`,
+      defaultServings: 3,
+      portionWeightG: 280,
+      description: 'Для ретрита',
+    });
+    await agent.post(`/api/recipes/${recipe.body.id}/ingredients`).send({
+      ingredientId: ingredient.body.id,
+      grossWeightG: 120,
+      applyColdProcessing: true,
+      processingTypeId: 1,
+    });
+
+    const copy = await agent.post(`/api/recipes/${recipe.body.id}/duplicate`).send({});
+    assert.equal(copy.status, 201);
+    assert.equal(copy.body.name, `${stamp}-копия-суп (копия)`);
+    assert.equal(copy.body.defaultServings, 3);
+    assert.equal(copy.body.portionWeightG, 280);
+    assert.equal(copy.body.description, 'Для ретрита');
+    assert.equal(copy.body.ingredients.length, 1);
+    assert.equal(copy.body.ingredients[0].grossWeightG, 120);
+    assert.equal(copy.body.ingredients[0].ingredientId, ingredient.body.id);
+    assert.notEqual(copy.body.id, recipe.body.id);
+
+    assert.equal((await agent.delete(`/api/recipes/${copy.body.id}`)).status, 200);
+    assert.equal((await agent.delete(`/api/recipes/${recipe.body.id}`)).status, 200);
+    assert.equal((await agent.delete(`/api/ingredients/${ingredient.body.id}`)).status, 200);
+  });
+
   it('duplicates a plan onto another date and scales servings', async () => {
     const ingredient = await agent.post('/api/ingredients').send({
       name: `${stamp}-лук`,

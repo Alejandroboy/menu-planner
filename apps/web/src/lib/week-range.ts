@@ -13,6 +13,22 @@ export function weekRange(value: string) {
   return { from, to: shiftDateInput(from, 6) };
 }
 
+export const WEEKDAY_LABELS = [
+  'Понедельник',
+  'Вторник',
+  'Среда',
+  'Четверг',
+  'Пятница',
+  'Суббота',
+  'Воскресенье',
+] as const;
+
+export function weekDays(from: string) {
+  return Array.from({ length: 7 }, (_, index) => shiftDateInput(from, index));
+}
+
+export { shiftDateInput };
+
 export function defaultShoppingWeekDate(planDates: string[], today: string) {
   const todayIso = today.slice(0, 10);
   const currentWeek = weekRange(todayIso);

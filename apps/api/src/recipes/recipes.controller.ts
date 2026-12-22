@@ -6,6 +6,7 @@ import { CreateRecipeDto } from '@/recipes/dto/create-recipe.dto';
 import { UpdateRecipeDto } from '@/recipes/dto/update-recipe.dto';
 import { AddRecipeIngredientDto } from '@/recipes/dto/add-recipe-ingredient.dto';
 import { UpdateRecipeIngredientDto } from '@/recipes/dto/update-recipe-ingredient.dto';
+import { DuplicateRecipeDto } from '@/recipes/dto/duplicate-recipe.dto';
 
 @ApiTags('recipes')
 @Controller('recipes')
@@ -25,6 +26,11 @@ export class RecipesController {
   @Post()
   create(@Body() dto: CreateRecipeDto) {
     return this.recipesService.create(dto);
+  }
+
+  @Post(':id/duplicate')
+  duplicate(@Param('id', ParseIntPipe) id: number, @Body() dto: DuplicateRecipeDto) {
+    return this.recipesService.duplicate(id, dto);
   }
 
   @Patch(':id')

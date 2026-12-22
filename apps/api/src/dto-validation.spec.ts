@@ -10,6 +10,7 @@ import { CreateMenuPlanDto } from './menu-plans/dto/create-menu-plan.dto';
 import { DuplicateMenuPlanDto } from './menu-plans/dto/duplicate-menu-plan.dto';
 import { ScaleMenuPlanServingsDto } from './menu-plans/dto/scale-menu-plan-servings.dto';
 import { AddRecipeIngredientDto } from './recipes/dto/add-recipe-ingredient.dto';
+import { DuplicateRecipeDto } from './recipes/dto/duplicate-recipe.dto';
 import { LoginDto } from './auth/dto/login.dto';
 
 async function errorsOf<T extends object>(cls: new () => T, plain: object) {
@@ -156,5 +157,15 @@ describe('DTO validation', () => {
     assert.equal(missingDate.length > 0, true);
     assert.equal(zeroFactor.length > 0, true);
     assert.equal(validCopy.length, 0);
+  });
+
+  it('trims a recipe copy name and rejects a blank one', async () => {
+    const blank = await errorsOf(DuplicateRecipeDto, { name: '   ' });
+    const dto = plainToInstance(DuplicateRecipeDto, { name: '  Азу (копия)  ' });
+    const errors = await validate(dto);
+
+    assert.equal(blank.length > 0, true);
+    assert.equal(errors.length, 0);
+    assert.equal(dto.name, 'Азу (копия)');
   });
 });

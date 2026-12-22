@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useShoppingList } from '@/api/use-shopping-list.hook';
 import { ShoppingItem } from '@/api/types';
 import { Button, Card } from '@/components/ui';
@@ -8,6 +8,12 @@ import {
   formatShoppingQuantity,
   pluralize,
 } from '@/lib/format';
+import {
+  pruneCheckedNames,
+  readCheckedNames,
+  toggleCheckedName,
+  writeCheckedNames,
+} from '@/lib/shopping-checklist';
 
 export const ShoppingList = ({
   menuPlanId,
@@ -18,6 +24,7 @@ export const ShoppingList = ({
   planDate,
   incompleteRecipes = [],
   emptyHint = 'Добавьте блюда в план, чтобы получить закупку.',
+  checklistKey,
 }: {
   menuPlanId?: number;
   items?: ShoppingItem[];
@@ -27,11 +34,28 @@ export const ShoppingList = ({
   planDate?: string;
   incompleteRecipes?: string[];
   emptyHint?: string;
+  checklistKey?: string;
 }) => {
   const query = useShoppingList(providedItems ? undefined : menuPlanId);
   const isLoading = providedItems ? Boolean(providedLoading) : query.isLoading;
   const error = providedItems ? providedError : query.error;
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [checked, setChecked] = useState<string[]>([]);
+
+  const items = useMemo(
+    () => (providedItems ?? query.data ?? []) as ShoppingItem[],
+    [providedItems, query.data],
+  );
+  const itemNames = useMemo(() => items.map((item) => item.name), [items]);
+
+  useEffect(() => {
+    if (!checklistKey) {
+      setChecked([]);
+      return;
+    }
+
+    setChecked(pruneCheckedNames(readCheckedNames(checklistKey), itemNames));
+  }, [checklistKey, itemNames]);
 
   if (isLoading) {
     return (
@@ -50,7 +74,7 @@ export const ShoppingList = ({
     );
   }
 
-  const items = (providedItems ?? query.data ?? []) as ShoppingItem[];
+  const remaining = items.filter((item) => !checked.includes(item.name)).length;
   const totalGrams = items.reduce((sum, item) => sum + item.grams, 0);
   const listText = formatShoppingListText({
     planName,
@@ -69,6 +93,13 @@ export const ShoppingList = ({
     }
   }
 
+  function persist(next: string[]) {
+    setChecked(next);
+    if (checklistKey) {
+      writeCheckedNames(checklistKey, next);
+    }
+  }
+
   return (
     <Card className="print:border-0 print:bg-white print:p-0 print:shadow-none">
       {planName ? (
@@ -82,6 +113,9 @@ export const ShoppingList = ({
           <h2 className="font-display text-2xl">Список покупок</h2>
           <p className="mt-1 text-sm text-muted">
             {items.length} {pluralize(items.length, 'позиция', 'позиции', 'позиций')}
+            {checklistKey && items.length > 0
+              ? ` · осталось ${remaining} ${pluralize(remaining, 'позиция', 'позиции', 'позиций')}`
+              : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -90,6 +124,11 @@ export const ShoppingList = ({
           ) : null}
           {items.length > 0 ? (
             <div className="flex flex-wrap gap-2 print:hidden">
+              {checklistKey && checked.length > 0 ? (
+                <Button variant="secondary" onClick={() => persist([])}>
+                  Сбросить отметки
+                </Button>
+              ) : null}
               <Button variant="secondary" onClick={handleCopy}>
                 {copyState === 'copied' ? 'Скопировано' : 'Скопировать'}
               </Button>
@@ -111,14 +150,38 @@ export const ShoppingList = ({
       ) : null}
       {items.length > 0 ? (
         <ul className="divide-y divide-line">
-          {items.map((item: ShoppingItem) => (
-            <li key={item.name} className="flex items-center justify-between gap-4 py-3">
-              <span className="font-medium">{item.name}</span>
-              <span className="text-sm text-muted">
-                {formatShoppingQuantity(item.quantity, item.unit)}
-              </span>
-            </li>
-          ))}
+          {items.map((item: ShoppingItem) => {
+            const isChecked = checked.includes(item.name);
+            return (
+              <li key={item.name}>
+                {checklistKey ? (
+                  <label className="flex cursor-pointer items-center justify-between gap-4 py-3">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <input
+                        className="h-5 w-5 shrink-0"
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => persist(toggleCheckedName(checked, item.name))}
+                      />
+                      <span className={`font-medium ${isChecked ? 'text-muted line-through' : ''}`}>
+                        {item.name}
+                      </span>
+                    </span>
+                    <span className="text-sm text-muted">
+                      {formatShoppingQuantity(item.quantity, item.unit)}
+                    </span>
+                  </label>
+                ) : (
+                  <div className="flex items-center justify-between gap-4 py-3">
+                    <span className="font-medium">{item.name}</span>
+                    <span className="text-sm text-muted">
+                      {formatShoppingQuantity(item.quantity, item.unit)}
+                    </span>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="text-muted">{emptyHint}</p>

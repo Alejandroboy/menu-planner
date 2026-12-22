@@ -156,6 +156,7 @@ function MenuPlanPage() {
         planName={plan.name}
         planDate={formatDate(plan.date)}
         incompleteRecipes={incompletePlanRecipes(plan.items.map((item) => item.recipe))}
+        checklistKey={`plan:${menuPlanId}`}
       />
     </Page>
   );

@@ -19,6 +19,7 @@ type PrismaMock = {
   };
   recipeIngredient: {
     create: (args: unknown) => Promise<unknown>;
+    createMany?: (args: unknown) => Promise<unknown>;
     findFirst: (args: unknown) => Promise<unknown>;
     update: (args: unknown) => Promise<unknown>;
     delete: (args: unknown) => Promise<unknown>;
@@ -26,6 +27,7 @@ type PrismaMock = {
   ingredient: {
     findUnique: (args: unknown) => Promise<unknown>;
   };
+  $transaction?: (fn: (tx: PrismaMock) => Promise<unknown>) => Promise<unknown>;
 };
 
 const unusedIngredient = {
@@ -234,5 +236,66 @@ describe('RecipesService', () => {
       NotFoundException,
     );
     assert.equal(created, false);
+  });
+
+  it('duplicates a recipe and copies its ingredient rows', async () => {
+    const source = recipe({
+      description: 'Для ретрита',
+      portionWeightG: 250,
+      ingredients: [
+        {
+          ingredientId: 3,
+          grossWeightG: 120,
+          applyColdProcessing: true,
+          processingTypeId: 1,
+        },
+      ],
+    });
+    const created = recipe({ id: 22, name: 'Азу (копия)', ingredients: source.ingredients });
+    let copiedRows: unknown;
+    const prisma: PrismaMock = {
+      recipe: {
+        findUnique: async (args) => {
+          const id = (args as { where: { id: number } }).where.id;
+          return id === 22 ? created : source;
+        },
+        findMany: async () => [],
+        create: async (args) => {
+          assert.deepEqual((args as { data: { name: string } }).data.name, 'Азу (копия)');
+          return { id: 22 };
+        },
+        update: async () => recipe(),
+        delete: async () => recipe(),
+      },
+      menuPlanItem: { findMany: async () => [] },
+      recipeIngredient: {
+        create: async () => ({}),
+        createMany: async (args) => {
+          copiedRows = args;
+          return { count: 1 };
+        },
+        findFirst: async () => null,
+        update: async () => ({}),
+        delete: async () => ({}),
+      },
+      ingredient: unusedIngredient,
+    };
+    prisma.$transaction = async (fn) => fn(prisma);
+
+    const service = await createService(prisma);
+    const copy = await service.duplicate(10, {});
+
+    assert.equal((copy as { id: number }).id, 22);
+    assert.deepEqual(copiedRows, {
+      data: [
+        {
+          recipeId: 22,
+          ingredientId: 3,
+          grossWeightG: 120,
+          applyColdProcessing: true,
+          processingTypeId: 1,
+        },
+      ],
+    });
   });
 });

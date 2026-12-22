@@ -4,6 +4,8 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { UpdateRecipeDto } from '@/recipes/dto/update-recipe.dto';
 import { AddRecipeIngredientDto } from '@/recipes/dto/add-recipe-ingredient.dto';
 import { UpdateRecipeIngredientDto } from '@/recipes/dto/update-recipe-ingredient.dto';
+import { DuplicateRecipeDto } from '@/recipes/dto/duplicate-recipe.dto';
+import { recipeCopyName } from '@/recipes/recipe-copy-name';
 import { formatInUseMessage } from '@/common/in-use-conflict';
 import {
   ListQueryDto,
@@ -88,6 +90,36 @@ export class RecipesService {
       where: { id },
       data: dto,
     });
+  }
+
+  async duplicate(id: number, dto: DuplicateRecipeDto = {}) {
+    const source = await this.findOne(id);
+    const created = await this.prismaService.$transaction(async (tx) => {
+      const recipe = await tx.recipe.create({
+        data: {
+          name: dto.name?.trim() || recipeCopyName(source.name),
+          description: source.description,
+          portionWeightG: source.portionWeightG,
+          defaultServings: source.defaultServings,
+        },
+      });
+
+      if (source.ingredients.length > 0) {
+        await tx.recipeIngredient.createMany({
+          data: source.ingredients.map((row) => ({
+            recipeId: recipe.id,
+            ingredientId: row.ingredientId,
+            grossWeightG: row.grossWeightG,
+            applyColdProcessing: row.applyColdProcessing,
+            processingTypeId: row.processingTypeId,
+          })),
+        });
+      }
+
+      return recipe;
+    });
+
+    return this.findOne(created.id);
   }
 
   async delete(id: number) {
