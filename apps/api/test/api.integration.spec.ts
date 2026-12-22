@@ -67,6 +67,20 @@ describe('API integration', () => {
     assert.equal(zero.status, 400);
   });
 
+  it('rejects an ingredient with a zero unit weight', async () => {
+    const created = await agent.post('/api/ingredients').send({
+      name: `${stamp}-ноль-грамм`,
+      unitId: 1,
+      gramsPerUnit: 0,
+      lossCold: 1,
+      lossFry: 1,
+      lossBoil: 1,
+      lossBake: 1,
+    });
+
+    assert.equal(created.status, 400);
+  });
+
   it('covers recipe CRUD, nested ingredient ownership, shopping and in-use delete', async () => {
     const ingredient = await agent.post('/api/ingredients').send({
       name: `${stamp}-морковь`,

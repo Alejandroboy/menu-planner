@@ -135,31 +135,30 @@ describe('calculateShoppingList', () => {
     assert.deepEqual(calculateShoppingList([]), []);
   });
 
-  it('falls back to grams when gramsPerUnit is missing or zero', () => {
-    const lines = calculateShoppingList([
-      {
-        servings: 2,
-        ingredients: [
+  it('rejects a product whose unit weight is missing or zero', () => {
+    assert.throws(
+      () =>
+        calculateShoppingList([
           {
-            ingredientId: 3,
-            grossWeightG: 15,
-            gramsPerUnit: 0,
-            name: 'Соль',
-            unit: 'гр.',
+            servings: 2,
+            ingredients: [
+              {
+                ingredientId: 3,
+                grossWeightG: 15,
+                gramsPerUnit: 0,
+                name: 'Соль',
+                unit: 'гр.',
+              },
+            ],
           },
-        ],
+        ]),
+      (error: unknown) => {
+        assert.equal(error instanceof Error, true);
+        assert.match((error as Error).message, /Соль/);
+        assert.match((error as Error).message, /больше нуля/);
+        return true;
       },
-    ]);
-
-    assert.deepEqual(lines, [
-      {
-        name: 'Соль',
-        grams: 30,
-        quantity: 30,
-        gramsPerUnit: 1,
-        unit: 'гр.',
-      },
-    ]);
+    );
   });
 
   it('rounds total grams to the nearest integer', () => {

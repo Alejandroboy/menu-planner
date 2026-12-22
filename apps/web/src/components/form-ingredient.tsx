@@ -41,13 +41,13 @@ export const FormIngredient = ({
     lossBake: lossBake,
   });
 
-  const canSave =
-    form.name.trim().length > 0 &&
+  const coefficientsValid =
     form.gramsPerUnit > 0 &&
     form.lossCold > 0 &&
     form.lossFry > 0 &&
     form.lossBoil > 0 &&
     form.lossBake > 0;
+  const canSave = form.name.trim().length > 0 && coefficientsValid;
 
   function handleSubmit() {
     mutation.mutate({
@@ -147,6 +147,11 @@ export const FormIngredient = ({
           />
         </Field>
       </div>
+      {!coefficientsValid ? (
+        <p className="mt-3 text-sm text-clay-600">
+          Вес единицы и коэффициенты выхода должны быть больше нуля.
+        </p>
+      ) : null}
       {mutation.isError ? (
         <p className="mt-3 text-sm text-clay-600">
           {(mutation.error as Error)?.message || 'Не удалось сохранить'}

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service';
 import { ShoppingService } from './shopping.service';
@@ -99,5 +99,42 @@ describe('ShoppingService', () => {
         unit: 'кг.',
       },
     ]);
+  });
+
+  it('refuses to invent a unit weight when gramsPerUnit is zero', async () => {
+    const service = await createService({
+      menuPlan: {
+        findUnique: async () => ({
+          id: 12,
+          items: [
+            {
+              servings: 2,
+              recipe: {
+                ingredients: [
+                  {
+                    ingredientId: 3,
+                    grossWeightG: 15,
+                    ingredient: {
+                      name: 'Соль',
+                      gramsPerUnit: 0,
+                      unit: { name: 'гр.' },
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      },
+    });
+
+    await assert.rejects(
+      () => service.getShoppingList(12),
+      (error: unknown) => {
+        assert.equal(error instanceof BadRequestException, true);
+        assert.match((error as BadRequestException).message, /Соль/);
+        return true;
+      },
+    );
   });
 });

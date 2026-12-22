@@ -19,6 +19,21 @@ export type ShoppingLine = {
   unit: string;
 };
 
+export class InvalidGramsPerUnitError extends Error {
+  readonly names: string[];
+
+  constructor(names: string[]) {
+    const unique = [...new Set(names)];
+    super(
+      unique.length === 1
+        ? `У продукта «${unique[0]}» вес единицы должен быть больше нуля.`
+        : `Вес единицы должен быть больше нуля: ${unique.join(', ')}.`,
+    );
+    this.name = 'InvalidGramsPerUnitError';
+    this.names = unique;
+  }
+}
+
 /**
  * Access query «Продукты по меню»:
  * Sum([вес брутто] * [Количество порций] / [Гр/ед]).
@@ -29,9 +44,13 @@ export function calculateShoppingList(items: ShoppingPlanItemInput[]): ShoppingL
     number,
     { name: string; grams: number; gramsPerUnit: number; unit: string }
   >();
+  const invalidNames: string[] = [];
 
   for (const item of items) {
     for (const ingredient of item.ingredients) {
+      if (!(ingredient.gramsPerUnit > 0)) {
+        invalidNames.push(ingredient.name);
+      }
       const grams = ingredient.grossWeightG * item.servings;
       const existing = totals.get(ingredient.ingredientId);
       if (existing) {
@@ -47,14 +66,15 @@ export function calculateShoppingList(items: ShoppingPlanItemInput[]): ShoppingL
     }
   }
 
-  return Array.from(totals.values()).map((line) => {
-    const gramsPerUnit = line.gramsPerUnit > 0 ? line.gramsPerUnit : 1;
-    return {
-      name: line.name,
-      grams: Math.round(line.grams),
-      quantity: line.grams / gramsPerUnit,
-      gramsPerUnit,
-      unit: line.unit,
-    };
-  });
+  if (invalidNames.length > 0) {
+    throw new InvalidGramsPerUnitError(invalidNames);
+  }
+
+  return Array.from(totals.values()).map((line) => ({
+    name: line.name,
+    grams: Math.round(line.grams),
+    quantity: line.grams / line.gramsPerUnit,
+    gramsPerUnit: line.gramsPerUnit,
+    unit: line.unit,
+  }));
 }

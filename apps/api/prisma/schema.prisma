@@ -32,7 +32,7 @@ model Ingredient {
   name             String             @db.VarChar(100)
   unitId           Int
   unit             Unit               @relation(fields: [unitId], references: [id])
-  gramsPerUnit     Float              @default(1)  // how many grams in 1 unit (e.g. 1000 for kg)
+  gramsPerUnit     Float              @default(1)  // grams in 1 unit; must be > 0 because shopping divides by it
   lossCold         Float              @default(1)  // cold processing retention coefficient (0..1, >1 means weight gain e.g. pasta)
   lossFry          Float              @default(1)
   lossBoil         Float              @default(1)

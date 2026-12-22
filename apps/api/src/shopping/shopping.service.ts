@@ -1,5 +1,9 @@
 import { PrismaService } from '@/prisma/prisma.service';
-import { calculateShoppingList, ShoppingPlanItemInput } from '@/shopping/shopping-quantity';
+import {
+  calculateShoppingList,
+  InvalidGramsPerUnitError,
+  ShoppingPlanItemInput,
+} from '@/shopping/shopping-quantity';
 import { parsePlanIds } from '@/shopping/dto/combined-shopping-query.dto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 
@@ -50,7 +54,7 @@ export class ShoppingService {
       throw new NotFoundException(`No plan found with id ${menuPlanId}`);
     }
 
-    return calculateShoppingList(this.toShoppingItems([plan]));
+    return this.toShoppingList(this.toShoppingItems([plan]));
   }
 
   async getCombinedShoppingList(query: { planIds?: string; from?: string; to?: string }) {
@@ -89,7 +93,18 @@ export class ShoppingService {
       throw new NotFoundException('Один или несколько планов не найдены.');
     }
 
-    return calculateShoppingList(this.toShoppingItems(plans));
+    return this.toShoppingList(this.toShoppingItems(plans));
+  }
+
+  private toShoppingList(items: ShoppingPlanItemInput[]) {
+    try {
+      return calculateShoppingList(items);
+    } catch (error) {
+      if (error instanceof InvalidGramsPerUnitError) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
   }
 
   private toShoppingItems(plans: ShoppingPlan[]): ShoppingPlanItemInput[] {

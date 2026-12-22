@@ -45,7 +45,7 @@ export const ShoppingList = ({
     return (
       <Card>
         <h2 className="font-display text-2xl">Список покупок</h2>
-        <p className="mt-2 text-muted">Пока нечего закупать для этого плана.</p>
+        <p className="mt-2 text-muted">{error.message || 'Не удалось посчитать закупку.'}</p>
       </Card>
     );
   }
