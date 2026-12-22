@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { weekRange } from './week-range.ts';
+import { defaultShoppingWeekDate, weekRange } from './week-range.ts';
 
 describe('weekRange', () => {
   it('returns Monday through Sunday for a midweek date', () => {
@@ -16,5 +16,25 @@ describe('weekRange', () => {
 
   it('treats Sunday as the end of the current week', () => {
     assert.deepEqual(weekRange('2026-12-27'), { from: '2026-12-21', to: '2026-12-27' });
+  });
+});
+
+describe('defaultShoppingWeekDate', () => {
+  it('keeps today when the current week already has a plan', () => {
+    assert.equal(
+      defaultShoppingWeekDate(['2026-12-22T00:00:00.000Z', '2026-11-25'], '2026-12-22'),
+      '2026-12-22',
+    );
+  });
+
+  it('opens the latest plan week when the current week is empty', () => {
+    assert.equal(
+      defaultShoppingWeekDate(['2018-04-11', '2026-11-25T00:00:00.000Z'], '2026-12-22'),
+      '2026-11-25',
+    );
+  });
+
+  it('keeps today when there are no plans yet', () => {
+    assert.equal(defaultShoppingWeekDate([], '2026-12-22'), '2026-12-22');
   });
 });

@@ -40,8 +40,8 @@ INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFr
 INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (16, 'Вода', 4, 1000.0, 1.0, 1.0, 0.88, 1.0);
 INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (17, 'Капуста квашенная', 2, 1000.0, 0.88, 1.0, 1.0, 1.0);
 INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (18, 'Шампиньоны свежие', 2, 1000.0, 1.0, 0.4, 0.7, 0.5);
-INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (20, 'Колбаса копченая', 1, 1000.0, 1.0, 1.0, 1.0, 1.0);
-INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (21, 'Чернослив', 1, 1000.0, 1.0, 1.0, 1.8, 1.0);
+INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (20, 'Колбаса копченая', 2, 1000.0, 1.0, 1.0, 1.0, 1.0);
+INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (21, 'Чернослив', 2, 1000.0, 1.0, 1.0, 1.8, 1.0);
 INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (22, 'Фасоль стручковая морож.', 2, 1000.0, 0.93, 0.95, 0.95, 0.95);
 INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (23, 'Овсяные хлопья', 2, 1000.0, 1.0, 1.0, 2.5, 1.0);
 INSERT INTO ingredients (id, name, "unitId", "gramsPerUnit", "lossCold", "lossFry", "lossBoil", "lossBake") VALUES (24, 'Яблоки', 2, 1000.0, 0.88, 0.8, 0.8, 0.8);
@@ -137,7 +137,7 @@ INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description)
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (49, 'хлеб', 0, 1, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (50, 'Купаты', 0, 45, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (51, 'Овощи тушеные', 0, 22, null);
-INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (52, 'Какая-то шляпа', 200, 25, null);
+INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (52, 'Лапша с овощами', 200, 25, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (53, 'Курица в сливочном соусе', 0, 28, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (54, 'Куриный суп с яйцом', 0, 28, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (55, 'Макароны по флотски', 0, 22, null);
@@ -171,7 +171,7 @@ INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description)
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (86, 'Боря', 0, 1, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (87, 'Курица терияки', 120, 1, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (88, 'Капрезе', 120, 1, null);
-INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (89, '', 120, 1, null);
+INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (89, 'Салат из кальмара, яйца и яблок', 120, 1, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (90, 'Салат с кальмаром', 120, 1, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (91, 'Суп куриный с капустой и перцем', 450, 1, null);
 INSERT INTO recipes (id, name, "portionWeightG", "defaultServings", description) VALUES (92, 'Булгур с овощами', 0, 1, null);
@@ -744,6 +744,9 @@ INSERT INTO menu_plan_items (id, "menuPlanId", "recipeId", "mealType", servings)
 INSERT INTO menu_plan_items (id, "menuPlanId", "recipeId", "mealType", servings) VALUES (175, 50, 24, 'DINNER'::meal_type, 19);
 INSERT INTO menu_plan_items (id, "menuPlanId", "recipeId", "mealType", servings) VALUES (176, 119, 26, 'BREAKFAST'::meal_type, 20);
 INSERT INTO menu_plan_items (id, "menuPlanId", "recipeId", "mealType", servings) VALUES (177, 120, 27, 'LUNCH'::meal_type, 17);
+
+-- Catalog cleanup: leftover test plans, names, units and missing portions.
+\ir clean-catalog.sql
 
 -- Reset sequences so future INSERTs use correct IDs
 SELECT setval('units_id_seq', (SELECT MAX(id) FROM units));

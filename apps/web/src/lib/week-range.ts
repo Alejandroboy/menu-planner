@@ -12,3 +12,18 @@ export function weekRange(value: string) {
   const from = shiftDateInput(iso, -mondayOffset);
   return { from, to: shiftDateInput(from, 6) };
 }
+
+export function defaultShoppingWeekDate(planDates: string[], today: string) {
+  const todayIso = today.slice(0, 10);
+  const currentWeek = weekRange(todayIso);
+  const dates = planDates.map((value) => value.slice(0, 10)).filter(Boolean);
+  const hasCurrentWeekPlan = dates.some(
+    (date) => date >= currentWeek.from && date <= currentWeek.to,
+  );
+
+  if (hasCurrentWeekPlan || dates.length === 0) {
+    return todayIso;
+  }
+
+  return dates.reduce((latest, date) => (date > latest ? date : latest));
+}

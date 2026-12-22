@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useMenuPlans } from '@/api/use-menu-plans.hook';
 import { useCombinedShoppingList } from '@/api/use-combined-shopping-list.hook';
@@ -8,7 +8,7 @@ import { Button, Card, Field, Page, PageHeader, StatusMessage } from '@/componen
 import { formatDate, pluralize, toDateInputValue } from '@/lib/format';
 import { incompletePlanRecipes } from '@/lib/recipe-completeness';
 import { sortPlansByDateDesc } from '@/lib/plan-sort';
-import { weekRange } from '@/lib/week-range';
+import { defaultShoppingWeekDate, weekRange } from '@/lib/week-range';
 
 export const Route = createFileRoute('/shopping')({
   component: ShoppingPage,
@@ -27,9 +27,34 @@ function ShoppingPage() {
   const [mode, setMode] = useState<'plans' | 'week'>('week');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [weekDate, setWeekDate] = useState(todayInputValue());
+  const [weekDateReady, setWeekDateReady] = useState(false);
   const range = weekRange(weekDate);
 
-  const plans = sortPlansByDateDesc((plansQuery.data ?? []) as MenuPlan[]);
+  const plans = useMemo(
+    () => sortPlansByDateDesc((plansQuery.data ?? []) as MenuPlan[]),
+    [plansQuery.data],
+  );
+  const today = todayInputValue();
+  const currentWeek = weekRange(today);
+  const currentWeekHasPlans = plans.some((plan) => {
+    const date = toDateInputValue(plan.date);
+    return date >= currentWeek.from && date <= currentWeek.to;
+  });
+
+  useEffect(() => {
+    if (weekDateReady || !plansQuery.isSuccess) {
+      return;
+    }
+
+    setWeekDate(
+      defaultShoppingWeekDate(
+        plans.map((plan) => plan.date),
+        todayInputValue(),
+      ),
+    );
+    setWeekDateReady(true);
+  }, [plans, plansQuery.isSuccess, weekDateReady]);
+
   const weekPlans = useMemo(
     () =>
       plans.filter((plan) => {
@@ -98,7 +123,10 @@ function ShoppingPage() {
                 className="field"
                 type="date"
                 value={weekDate}
-                onChange={(event) => setWeekDate(event.target.value)}
+                onChange={(event) => {
+                  setWeekDateReady(true);
+                  setWeekDate(event.target.value);
+                }}
               />
             </Field>
             <p className="mt-3 text-sm text-muted">
@@ -107,6 +135,11 @@ function ShoppingPage() {
               {' · '}
               {weekPlans.length} {pluralize(weekPlans.length, 'план', 'плана', 'планов')}
             </p>
+            {!currentWeekHasPlans && weekPlans.length > 0 ? (
+              <p className="mt-2 text-sm text-muted">
+                На текущей неделе планов нет, показана неделя последнего плана.
+              </p>
+            ) : null}
             {weekPlans.length > 0 ? (
               <ul className="mt-3 space-y-1 text-sm">
                 {weekPlans.map((plan) => (
