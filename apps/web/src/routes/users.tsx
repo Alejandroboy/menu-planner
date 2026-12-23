@@ -8,6 +8,7 @@ import { Button, Card, Field, InlineError, Page, PageHeader, StatusMessage } fro
 type KitchenUser = {
   id: number;
   username: string;
+  email: string;
   role: UserRole;
   disabled: boolean;
 };
@@ -27,15 +28,17 @@ function UsersPage() {
     enabled: isAdmin,
   });
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserRole>('COOK');
   const [inviteRole, setInviteRole] = useState<UserRole>('COOK');
   const [inviteLink, setInviteLink] = useState('');
 
   const createMutation = useMutation({
-    mutationFn: () => api.post('/users', { username, password, role }),
+    mutationFn: () => api.post('/users', { username, email, password, role }),
     onSuccess: async () => {
       setUsername('');
+      setEmail('');
       setPassword('');
       await queryClient.invalidateQueries({ queryKey: ['users'] });
     },
@@ -105,11 +108,19 @@ function UsersPage() {
 
       <Card className="mb-6 max-w-xl">
         <form onSubmit={handleCreate}>
-          <Field label="Логин">
+          <Field label="Имя">
             <input
               className="field"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
+            />
+          </Field>
+          <Field label="Почта">
+            <input
+              className="field"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
             />
           </Field>
           <Field label="Пароль" hint="Не короче 8 символов.">
@@ -139,7 +150,7 @@ function UsersPage() {
           <Button
             type="submit"
             className="mt-4"
-            disabled={!username || password.length < 8 || createMutation.isPending}
+            disabled={!username || !email || password.length < 8 || createMutation.isPending}
           >
             Добавить
           </Button>
@@ -149,7 +160,7 @@ function UsersPage() {
       <Card className="mb-6 max-w-xl">
         <h2 className="font-display text-2xl">Приглашение</h2>
         <p className="mt-2 text-sm text-muted">
-          Ссылка действует 7 дней. Человек сам задаёт логин и пароль.
+          Ссылка действует 7 дней. Человек сам задаёт имя, почту и пароль.
         </p>
         <Field label="Роль">
           <select
@@ -200,7 +211,7 @@ function UsersPage() {
               <div>
                 <p className="font-semibold">{user.username}</p>
                 <p className="text-sm text-muted">
-                  {roleLabel(user.role)}
+                  {user.email} · {roleLabel(user.role)}
                   {user.disabled ? ' · отключён' : ''}
                 </p>
               </div>

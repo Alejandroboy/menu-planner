@@ -65,4 +65,4 @@ yarn test:e2e     # Playwright e2e
 yarn test:all     # unit + API + смок + e2e
 ```
 
-Смок и e2e рассчитаны на локальный стек (`docker compose up -d` и `yarn dev`). Первый вход: логин `admin` (или `AUTH_USERNAME`) и пароль из `apps/api/.env`. Каталог закрыт без сессии. Pre-push гоняет `lint`, `typecheck` и unit-тесты. CI на GitHub Actions повторяет эти три проверки, гоняет API-интеграцию на Postgres и отдельно поднимает API с Vite для smoke и Playwright e2e.
+Смок и e2e рассчитаны на локальный стек (`docker compose up -d` и `yarn dev`). Первый вход: почта из `AUTH_EMAIL` (или старый логин `admin`) и пароль из `apps/api/.env`. Каталог закрыт без сессии. Pre-push гоняет `lint`, `typecheck` и unit-тесты. CI на GitHub Actions повторяет эти три проверки, гоняет API-интеграцию на Postgres и отдельно поднимает API с Vite для smoke и Playwright e2e.

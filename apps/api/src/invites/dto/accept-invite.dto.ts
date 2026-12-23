@@ -1,4 +1,4 @@
-import { IsString, Matches, MinLength } from 'class-validator';
+import { IsEmail, IsString, Matches, MinLength } from 'class-validator';
 
 export class AcceptInviteDto {
   @IsString()
@@ -7,6 +7,9 @@ export class AcceptInviteDto {
   @IsString()
   @Matches(/^[a-z0-9._-]{3,50}$/i)
   username: string;
+
+  @IsEmail()
+  email: string;
 
   @IsString()
   @MinLength(8)

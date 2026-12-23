@@ -46,10 +46,10 @@ describe('API integration', () => {
   it('rejects a wrong password and accepts the bootstrap admin', async () => {
     const denied = await request(app.getHttpServer())
       .post('/api/auth/login')
-      .send({ username: 'admin', password: 'definitely-wrong' });
+      .send({ email: 'admin', password: 'definitely-wrong' });
     assert.equal(denied.status, 401);
 
-    const login = await agent.post('/api/auth/login').send({ username: 'admin', password });
+    const login = await agent.post('/api/auth/login').send({ email: 'admin', password });
     assert.equal(login.status, 201);
     assert.equal(login.body.authenticated, true);
     assert.equal(login.body.user.role, 'ADMIN');
@@ -366,6 +366,7 @@ describe('API integration', () => {
   it('lets a guest read the catalog and blocks writes', async () => {
     const created = await agent.post('/api/users').send({
       username: `${stamp}-guest`,
+      email: `${stamp}-guest@users.local`,
       password: 'guest-pass',
       role: 'GUEST',
     });
@@ -374,7 +375,7 @@ describe('API integration', () => {
     const guest = request.agent(app.getHttpServer());
     const login = await guest
       .post('/api/auth/login')
-      .send({ username: `${stamp}-guest`, password: 'guest-pass' });
+      .send({ email: `${stamp}-guest@users.local`, password: 'guest-pass' });
     assert.equal(login.status, 201);
 
     const recipes = await guest.get('/api/recipes');
@@ -418,6 +419,7 @@ describe('API integration', () => {
     const accepted = await request(app.getHttpServer()).post('/api/invites/accept').send({
       token: invite.body.token,
       username: `${stamp}-cook`,
+      email: `${stamp}-cook@users.local`,
       password: 'cook-pass',
     });
     assert.equal(accepted.status, 201);
@@ -455,7 +457,7 @@ describe('API integration', () => {
 
   it('revokes a session on logout', async () => {
     const isolated = request.agent(app.getHttpServer());
-    const login = await isolated.post('/api/auth/login').send({ username: 'admin', password });
+    const login = await isolated.post('/api/auth/login').send({ email: 'admin', password });
     assert.equal(login.status, 201);
     const cookie = login.headers['set-cookie'];
 
@@ -471,14 +473,14 @@ describe('API integration', () => {
       const denied = await request(app.getHttpServer())
         .post('/api/auth/login')
         .set('X-Forwarded-For', '203.0.113.10')
-        .send({ username: 'admin', password: 'definitely-wrong' });
+        .send({ email: 'admin', password: 'definitely-wrong' });
       assert.equal(denied.status, 401);
     }
 
     const locked = await request(app.getHttpServer())
       .post('/api/auth/login')
       .set('X-Forwarded-For', '203.0.113.10')
-      .send({ username: 'admin', password });
+      .send({ email: 'admin', password });
     assert.equal(locked.status, 429);
     assert.equal(locked.body.message, 'Слишком много попыток входа. Попробуйте через 15 минут.');
   });
@@ -516,6 +518,7 @@ describe('API integration', () => {
       data: {
         kitchenId: kitchen.id,
         username,
+        email: `${username}@users.local`,
         passwordHash: await hashPassword('second-pass'),
         role: 'ADMIN',
       },
@@ -523,7 +526,7 @@ describe('API integration', () => {
 
     const second = request.agent(app.getHttpServer());
     const login = await second.post('/api/auth/login').send({
-      username,
+      email: `${username}@users.local`,
       password: 'second-pass',
     });
     assert.equal(login.status, 201);

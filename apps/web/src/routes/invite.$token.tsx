@@ -14,6 +14,7 @@ function InvitePage() {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const preview = useQuery({
     queryKey: ['invite', token],
@@ -23,9 +24,9 @@ function InvitePage() {
       ),
   });
   const acceptMutation = useMutation({
-    mutationFn: () => api.post('/invites/accept', { token, username, password }),
+    mutationFn: () => api.post('/invites/accept', { token, username, email, password }),
     onSuccess: async () => {
-      await login(username, password);
+      await login(email, password);
       await navigate({ to: '/' });
     },
   });
@@ -53,15 +54,23 @@ function InvitePage() {
       <PageHeader
         eyebrow="Доступ"
         title="Приглашение на кухню"
-        description={`Роль: ${roleLabel(preview.data?.role ?? 'GUEST')}. Придумайте логин и пароль.`}
+        description={`Роль: ${roleLabel(preview.data?.role ?? 'GUEST')}. Укажите имя, почту и пароль.`}
       />
       <Card className="max-w-md">
         <form onSubmit={handleSubmit}>
-          <Field label="Логин">
+          <Field label="Имя">
             <input
               className="field"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
+            />
+          </Field>
+          <Field label="Почта">
+            <input
+              className="field"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
             />
           </Field>
           <Field label="Пароль" hint="Не короче 8 символов.">
@@ -78,7 +87,7 @@ function InvitePage() {
           <Button
             type="submit"
             className="mt-4"
-            disabled={!username || password.length < 8 || acceptMutation.isPending}
+            disabled={!username || !email || password.length < 8 || acceptMutation.isPending}
           >
             Войти на кухню
           </Button>

@@ -7,6 +7,7 @@ export type UserRole = 'ADMIN' | 'COOK' | 'SHOPPER' | 'GUEST';
 export type SessionUser = {
   id: number;
   username: string;
+  email: string;
   role: UserRole;
 };
 
@@ -21,7 +22,7 @@ type AuthContextValue = {
   canWrite: boolean;
   isAdmin: boolean;
   isLoading: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   loginError: string | null;
   isLoggingIn: boolean;
@@ -50,8 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const loginMutation = useMutation({
-    mutationFn: ({ username, password }: { username: string; password: string }) =>
-      api.post('/auth/login', { username, password }).then((response) => response.data),
+    mutationFn: ({ email, password }: { email: string; password: string }) =>
+      api.post('/auth/login', { email, password }).then((response) => response.data),
     onSuccess: (data) => {
       queryClient.setQueryData(['auth'], data);
     },
@@ -72,14 +73,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     canWrite: user?.role === 'ADMIN' || user?.role === 'COOK',
     isAdmin: user?.role === 'ADMIN',
     isLoading: session.isLoading,
-    login: async (username: string, password: string) => {
-      await loginMutation.mutateAsync({ username, password });
+    login: async (email: string, password: string) => {
+      await loginMutation.mutateAsync({ email, password });
     },
     logout: async () => {
       await logoutMutation.mutateAsync();
     },
     loginError: loginMutation.isError
-      ? (loginMutation.error as Error)?.message || 'Неверный логин или пароль'
+      ? (loginMutation.error as Error)?.message || 'Неверная почта или пароль'
       : null,
     isLoggingIn: loginMutation.isPending,
   };

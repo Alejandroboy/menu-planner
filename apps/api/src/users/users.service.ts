@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { PrismaService } from '@/prisma/prisma.service';
-import { hashPassword, normalizeUsername } from '@/auth/auth.crypto';
+import { hashPassword, normalizeEmail, normalizeUsername } from '@/auth/auth.crypto';
 import { CreateUserDto } from '@/users/dto/create-user.dto';
 import { UpdateUserDto } from '@/users/dto/update-user.dto';
 
@@ -21,6 +21,7 @@ export class UsersService {
       select: {
         id: true,
         username: true,
+        email: true,
         role: true,
         disabled: true,
         createdAt: true,
@@ -30,17 +31,20 @@ export class UsersService {
 
   async create(kitchenId: number, dto: CreateUserDto) {
     const username = normalizeUsername(dto.username);
+    const email = normalizeEmail(dto.email);
     try {
       return await this.prisma.user.create({
         data: {
           kitchenId,
           username,
+          email,
           passwordHash: await hashPassword(dto.password),
           role: dto.role,
         },
         select: {
           id: true,
           username: true,
+          email: true,
           role: true,
           disabled: true,
           createdAt: true,
@@ -48,7 +52,7 @@ export class UsersService {
       });
     } catch (error) {
       if (this.isUniqueConflict(error)) {
-        throw new ConflictException('Такой логин уже занят');
+        throw new ConflictException(this.uniqueConflictMessage(error));
       }
       throw error;
     }
@@ -78,6 +82,7 @@ export class UsersService {
       select: {
         id: true,
         username: true,
+        email: true,
         role: true,
         disabled: true,
         createdAt: true,
@@ -116,5 +121,13 @@ export class UsersService {
       'code' in error &&
       (error as { code?: string }).code === 'P2002',
     );
+  }
+
+  private uniqueConflictMessage(error: unknown) {
+    const target = (error as { meta?: { target?: string[] } }).meta?.target ?? [];
+    if (target.includes('email')) {
+      return 'Такая почта уже занята';
+    }
+    return 'Такой логин уже занят';
   }
 }

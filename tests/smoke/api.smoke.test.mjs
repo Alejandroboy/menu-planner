@@ -36,7 +36,7 @@ async function login() {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      username: process.env.AUTH_USERNAME ?? 'admin',
+      email: process.env.AUTH_EMAIL ?? process.env.AUTH_USERNAME ?? 'admin',
       password: process.env.AUTH_PASSWORD,
     }),
   });
@@ -109,7 +109,7 @@ describe('API smoke', () => {
     const loginDenied = await fetch(`${apiUrl}/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'admin', password: 'definitely-wrong' }),
+      body: JSON.stringify({ email: 'admin', password: 'definitely-wrong' }),
     });
 
     assert.equal(write.status, 401);

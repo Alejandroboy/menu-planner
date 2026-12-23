@@ -10,7 +10,7 @@ export const Route = createFileRoute('/login')({
 function LoginPage() {
   const { login, loginError, isLoggingIn, authenticated } = useAuth();
   const navigate = useNavigate();
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   useEffect(() => {
@@ -22,7 +22,7 @@ function LoginPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     try {
-      await login(username, password);
+      await login(email, password);
       await navigate({ to: '/' });
     } catch {
       // Error text comes from auth state.
@@ -34,16 +34,16 @@ function LoginPage() {
       <PageHeader
         eyebrow="Доступ"
         title={authenticated ? 'Вы уже вошли' : 'Вход'}
-        description="Каталог, планы и закупка открываются после входа. Первый админ — логин admin и пароль кухни."
+        description="Каталог, планы и закупка открываются после входа. Первый админ входит почтой кухни; старый логин ещё принимается."
       />
       <Card className="max-w-md">
         <form onSubmit={handleSubmit}>
-          <Field label="Логин">
+          <Field label="Почта">
             <input
               className="field"
               autoComplete="username"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
             />
           </Field>
           <Field label="Пароль">
@@ -56,7 +56,7 @@ function LoginPage() {
             />
           </Field>
           {loginError ? <p className="mt-3 text-sm text-clay-600">{loginError}</p> : null}
-          <Button type="submit" className="mt-6" disabled={!username || !password || isLoggingIn}>
+          <Button type="submit" className="mt-6" disabled={!email || !password || isLoggingIn}>
             {isLoggingIn ? 'Входим…' : 'Войти'}
           </Button>
         </form>

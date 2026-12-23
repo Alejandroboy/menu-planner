@@ -39,7 +39,7 @@ function AccountPage() {
       <PageHeader
         eyebrow="Аккаунт"
         title={user?.username ?? 'Профиль'}
-        description={user ? `Роль: ${roleLabel(user.role)}.` : undefined}
+        description={user ? `${user.email} · роль: ${roleLabel(user.role)}.` : undefined}
       />
       <Card className="max-w-md">
         <form onSubmit={handleSubmit}>

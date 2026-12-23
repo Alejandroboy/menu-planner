@@ -30,7 +30,7 @@ export class AuthController {
     await this.loginAttempts.assertAllowed(ip);
 
     try {
-      const result = await this.authService.login(dto.username, dto.password);
+      const result = await this.authService.login(dto.email || dto.username || '', dto.password);
       await this.loginAttempts.reset(ip);
       response.cookie(SESSION_COOKIE, result.token, this.authService.cookieOptions());
       return { authenticated: true, user: result.user };

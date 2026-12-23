@@ -3,10 +3,10 @@ import { login } from './helpers';
 
 test('rejects a wrong password and signs in with the bootstrap admin', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('Логин').fill('admin');
+  await page.getByLabel('Почта').fill('admin');
   await page.getByLabel('Пароль').fill('definitely-wrong');
   await page.getByRole('button', { name: 'Войти' }).click();
-  await expect(page.getByText('Неверный логин или пароль')).toBeVisible();
+  await expect(page.getByText('Неверная почта или пароль')).toBeVisible();
 
   await login(page);
   await page.goto('/');

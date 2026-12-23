@@ -5,7 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
-import { createSessionToken, hashPassword, hashSessionToken, normalizeUsername } from '@/auth/auth.crypto';
+import {
+  createSessionToken,
+  hashPassword,
+  hashSessionToken,
+  normalizeEmail,
+  normalizeUsername,
+} from '@/auth/auth.crypto';
 import { CreateInviteDto } from '@/invites/dto/create-invite.dto';
 import { AcceptInviteDto } from '@/invites/dto/accept-invite.dto';
 
@@ -56,6 +62,7 @@ export class InvitesService {
   async accept(dto: AcceptInviteDto) {
     const invite = await this.findActive(dto.token);
     const username = normalizeUsername(dto.username);
+    const email = normalizeEmail(dto.email);
 
     try {
       const user = await this.prisma.$transaction(async (tx) => {
@@ -63,10 +70,11 @@ export class InvitesService {
           data: {
             kitchenId: invite.kitchenId,
             username,
+            email,
             passwordHash: await hashPassword(dto.password),
             role: invite.role,
           },
-          select: { id: true, username: true, role: true },
+          select: { id: true, username: true, email: true, role: true },
         });
         await tx.invite.update({
           where: { id: invite.id },
@@ -77,7 +85,10 @@ export class InvitesService {
       return user;
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
-        throw new ConflictException('Такой логин уже занят');
+        const target = (error as { meta?: { target?: string[] } }).meta?.target ?? [];
+        throw new ConflictException(
+          target.includes('email') ? 'Такая почта уже занята' : 'Такой логин уже занят',
+        );
       }
       throw error;
     }

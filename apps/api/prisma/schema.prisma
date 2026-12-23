@@ -175,6 +175,7 @@ model User {
   kitchenId    Int
   kitchen      Kitchen      @relation(fields: [kitchenId], references: [id])
   username     String       @unique @db.VarChar(50)
+  email        String       @unique @db.VarChar(255)
   passwordHash String       @db.VarChar(255)
   role         UserRole
   disabled     Boolean      @default(false)

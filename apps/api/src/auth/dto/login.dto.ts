@@ -1,9 +1,16 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, ValidateIf } from 'class-validator';
 
 export class LoginDto {
+  @ValidateIf((dto: LoginDto) => !dto.username)
   @IsString()
   @IsNotEmpty()
-  username: string;
+  email?: string;
+
+  @ValidateIf((dto: LoginDto) => !dto.email)
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  username?: string;
 
   @IsString()
   @IsNotEmpty()

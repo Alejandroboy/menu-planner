@@ -44,6 +44,8 @@ services:
       NODE_ENV: production
       CORS_ORIGIN: https://${DOMAIN}
       AUTH_USERNAME: ${AUTH_USERNAME:-admin}
+      AUTH_EMAIL: ${AUTH_EMAIL:-}
+      ACME_EMAIL: ${ACME_EMAIL}
       AUTH_PASSWORD: ${AUTH_PASSWORD}
       NODE_OPTIONS: --max-old-space-size=192
     depends_on:

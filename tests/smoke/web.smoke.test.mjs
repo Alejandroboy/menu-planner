@@ -36,7 +36,7 @@ describe('Web smoke', () => {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        username: process.env.AUTH_USERNAME ?? 'admin',
+        email: process.env.AUTH_EMAIL ?? process.env.AUTH_USERNAME ?? 'admin',
         password: process.env.AUTH_PASSWORD,
       }),
     });

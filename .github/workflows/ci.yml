@@ -39,6 +39,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/menu_planner?schema=public
       AUTH_PASSWORD: ci-password
+      AUTH_EMAIL: admin@localhost
       AUTH_SECRET: ci-secret
       NODE_ENV: test
     steps:
@@ -73,6 +74,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/menu_planner?schema=public
       AUTH_PASSWORD: ci-password
+      AUTH_EMAIL: admin@localhost
       AUTH_SECRET: ci-secret
       NODE_ENV: test
       API_URL: http://localhost:3000/api

@@ -71,5 +71,13 @@ export function normalizeUsername(value: string) {
   return value.trim().toLowerCase();
 }
 
+export function normalizeEmail(value: string) {
+  return value.trim().toLowerCase();
+}
+
+export function placeholderEmail(username: string) {
+  return `${normalizeUsername(username)}@users.local`;
+}
+
 export const SESSION_COOKIE = 'menu_session';
 export const SESSION_MAX_AGE_MS = SESSION_TTL_MS;
