@@ -6,7 +6,7 @@ export class CreateUserDto {
   @Matches(/^[a-z0-9._-]{3,50}$/i)
   username: string;
 
-  @IsEmail()
+  @IsEmail({ require_tld: false })
   email: string;
 
   @IsString()
