@@ -7,9 +7,10 @@ import { LoginAttemptLimiter, PrismaAttemptStore } from '@/auth/login-attempt-li
 import { PrismaService } from '@/prisma/prisma.service';
 import { SettingsModule } from '@/settings/settings.module';
 import { KitchensModule } from '@/kitchens/kitchens.module';
+import { PromosModule } from '@/promos/promos.module';
 
 @Module({
-  imports: [SettingsModule, KitchensModule],
+  imports: [SettingsModule, KitchensModule, PromosModule],
   controllers: [AuthController],
   providers: [
     AuthService,

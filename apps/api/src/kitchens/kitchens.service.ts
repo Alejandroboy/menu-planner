@@ -36,26 +36,30 @@ export class KitchensService {
   }
 
   async createKitchen(options: { name: string; starter?: boolean }) {
+    return this.prisma.$transaction((tx) => this.createKitchenRecords(tx, options));
+  }
+
+  async createKitchenRecords(
+    tx: Prisma.TransactionClient,
+    options: { name: string; starter?: boolean },
+  ) {
     const name = options.name.trim() || 'Меню';
     const starter = options.starter !== false;
-
-    return this.prisma.$transaction(async (tx) => {
-      const kitchen = await tx.kitchen.create({
-        data: { name },
-      });
-
-      await tx.kitchenSettings.create({
-        data: { kitchenId: kitchen.id, name },
-      });
-
-      await this.copyDirectories(tx, kitchen.id);
-
-      if (starter) {
-        await this.copyStarterCatalog(tx, kitchen.id);
-      }
-
-      return kitchen;
+    const kitchen = await tx.kitchen.create({
+      data: { name },
     });
+
+    await tx.kitchenSettings.create({
+      data: { kitchenId: kitchen.id, name },
+    });
+
+    await this.copyDirectories(tx, kitchen.id);
+
+    if (starter) {
+      await this.copyStarterCatalog(tx, kitchen.id);
+    }
+
+    return kitchen;
   }
 
   private async ensureSettings(kitchenId: number, name: string) {

@@ -568,4 +568,54 @@ describe('API integration', () => {
     await prisma.kitchen.delete({ where: { id: kitchen.id } });
     await prisma.$disconnect();
   });
+
+  it('opens a starter kitchen only with a valid promo code', async () => {
+    const denied = await request(app.getHttpServer()).post('/api/auth/register').send({
+      email: `${stamp}-ncode@users.local`,
+      password: 'register-pass',
+    });
+    assert.equal(denied.status, 400);
+
+    const prisma = new PrismaClient();
+    const promo = await prisma.promoCode.create({
+      data: { code: `${stamp}-PROMO`.toUpperCase(), maxUses: 1 },
+    });
+
+    const registered = request.agent(app.getHttpServer());
+    const created = await registered.post('/api/auth/register').send({
+      email: `${stamp}-friend@users.local`,
+      password: 'register-pass',
+      promoCode: promo.code.toLowerCase(),
+      kitchenName: `${stamp}-друзья`,
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.user.role, 'ADMIN');
+    assert.notEqual(created.body.user.kitchenId, 1);
+
+    const recipes = await registered.get('/api/recipes');
+    assert.equal(recipes.status, 200);
+    assert.equal(recipes.body.length, 12);
+    const ingredients = await registered.get('/api/ingredients');
+    assert.equal(ingredients.body.length, 40);
+
+    const reused = await request(app.getHttpServer()).post('/api/auth/register').send({
+      email: `${stamp}-second@users.local`,
+      password: 'register-pass',
+      promoCode: promo.code,
+    });
+    assert.equal(reused.status, 400);
+
+    const kitchenId = created.body.user.kitchenId as number;
+    await prisma.session.deleteMany({ where: { user: { kitchenId } } });
+    await prisma.promoRedemption.deleteMany({ where: { kitchenId } });
+    await prisma.user.deleteMany({ where: { kitchenId } });
+    await prisma.recipe.deleteMany({ where: { kitchenId } });
+    await prisma.ingredient.deleteMany({ where: { kitchenId } });
+    await prisma.processingType.deleteMany({ where: { kitchenId } });
+    await prisma.unit.deleteMany({ where: { kitchenId } });
+    await prisma.kitchenSettings.deleteMany({ where: { kitchenId } });
+    await prisma.promoCode.delete({ where: { id: promo.id } });
+    await prisma.kitchen.delete({ where: { id: kitchenId } });
+    await prisma.$disconnect();
+  });
 });

@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Req, Res, UnauthorizedException } from '@n
 import { Response } from 'express';
 import { AuthService } from '@/auth/auth.service';
 import { LoginDto } from '@/auth/dto/login.dto';
+import { RegisterDto } from '@/auth/dto/register.dto';
 import { ChangePasswordDto } from '@/auth/dto/change-password.dto';
 import { SESSION_COOKIE } from '@/auth/auth.crypto';
 import { clientIp, LoginAttemptLimiter } from '@/auth/login-attempt-limiter';
@@ -38,6 +39,26 @@ export class AuthController {
       if (error instanceof UnauthorizedException) {
         await this.loginAttempts.recordFailure(ip);
       }
+      throw error;
+    }
+  }
+
+  @Post('register')
+  async register(
+    @Body() dto: RegisterDto,
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const ip = clientIp(request);
+    await this.loginAttempts.assertAllowed(ip);
+
+    try {
+      const result = await this.authService.register(dto);
+      await this.loginAttempts.reset(ip);
+      response.cookie(SESSION_COOKIE, result.token, this.authService.cookieOptions());
+      return { authenticated: true, user: result.user };
+    } catch (error) {
+      await this.loginAttempts.recordFailure(ip);
       throw error;
     }
   }

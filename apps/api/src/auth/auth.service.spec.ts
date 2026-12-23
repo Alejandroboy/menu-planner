@@ -8,7 +8,7 @@ function createService() {
   const config = {
     get: (key: string) => (key === 'NODE_ENV' ? 'production' : undefined),
   } as ConfigService;
-  return new AuthService(config, {} as never, {} as never);
+  return new AuthService(config, {} as never, {} as never, {} as never);
 }
 
 describe('AuthService', () => {

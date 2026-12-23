@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '@/auth';
 import { Button, Card, Field, Page, PageHeader } from '@/components/ui';
@@ -60,6 +60,12 @@ function LoginPage() {
             {isLoggingIn ? 'Входим…' : 'Войти'}
           </Button>
         </form>
+        <p className="mt-4 text-sm text-muted">
+          Есть промокод?{' '}
+          <Link to="/register" className="font-semibold text-forest-700">
+            Зарегистрировать кухню
+          </Link>
+        </p>
       </Card>
     </Page>
   );

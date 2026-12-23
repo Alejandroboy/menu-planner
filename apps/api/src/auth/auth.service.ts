@@ -1,4 +1,11 @@
-import { Injectable, Logger, OnModuleInit, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  OnModuleInit,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { PrismaService } from '@/prisma/prisma.service';
@@ -15,7 +22,9 @@ import {
   readCookie,
 } from '@/auth/auth.crypto';
 import { SessionUser } from '@/auth/auth.types';
+import { RegisterDto } from '@/auth/dto/register.dto';
 import { KitchensService } from '@/kitchens/kitchens.service';
+import { PromosService, normalizePromoCode } from '@/promos/promos.service';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -25,6 +34,7 @@ export class AuthService implements OnModuleInit {
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
     private readonly kitchens: KitchensService,
+    private readonly promos: PromosService,
   ) {}
 
   async onModuleInit() {
@@ -40,19 +50,52 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Неверная почта или пароль');
     }
 
-    const token = createSessionToken();
-    await this.prisma.session.create({
-      data: {
-        id: hashSessionToken(token),
-        userId: user.id,
-        expiresAt: new Date(Date.now() + SESSION_MAX_AGE_MS),
-      },
-    });
+    return this.issueSession(user);
+  }
 
-    return {
-      token,
-      user: this.toSessionUser(user),
-    };
+  async register(dto: RegisterDto) {
+    const promoCode = normalizePromoCode(dto.promoCode);
+    if (!promoCode) {
+      throw new BadRequestException('Нужен промокод');
+    }
+
+    const email = normalizeEmail(dto.email);
+    const username = await this.allocateUsername(dto.username, email);
+    const kitchenName = dto.kitchenName?.trim() || 'Моя кухня';
+    const passwordHash = await hashPassword(dto.password);
+
+    try {
+      const user = await this.prisma.$transaction(
+        async (tx) => {
+          const kitchen = await this.kitchens.createKitchenRecords(tx, {
+            name: kitchenName,
+            starter: true,
+          });
+          const created = await tx.user.create({
+            data: {
+              kitchenId: kitchen.id,
+              username,
+              email,
+              passwordHash,
+              role: 'ADMIN',
+            },
+          });
+          await this.promos.redeem(tx, promoCode, kitchen.id, created.id);
+          return created;
+        },
+        { timeout: 15000 },
+      );
+
+      return this.issueSession(user);
+    } catch (error) {
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+      if (this.isUniqueConflict(error)) {
+        throw new ConflictException('Такая почта уже занята');
+      }
+      throw error;
+    }
   }
 
   async logout(request: Request) {
@@ -133,11 +176,61 @@ export class AuthService implements OnModuleInit {
   }
 
   founderEmail() {
-    const configured = this.config.get<string>('AUTH_EMAIL') || this.config.get<string>('ACME_EMAIL');
+    const configured =
+      this.config.get<string>('AUTH_EMAIL') || this.config.get<string>('ACME_EMAIL');
     if (configured?.includes('@')) {
       return normalizeEmail(configured);
     }
     return placeholderEmail(this.config.get<string>('AUTH_USERNAME') || 'admin');
+  }
+
+  private async issueSession(user: {
+    id: number;
+    username: string;
+    email: string;
+    role: SessionUser['role'];
+    kitchenId: number;
+  }) {
+    const token = createSessionToken();
+    await this.prisma.session.create({
+      data: {
+        id: hashSessionToken(token),
+        userId: user.id,
+        expiresAt: new Date(Date.now() + SESSION_MAX_AGE_MS),
+      },
+    });
+
+    return {
+      token,
+      user: this.toSessionUser(user),
+    };
+  }
+
+  private async allocateUsername(requested: string | undefined, email: string) {
+    const raw = requested?.trim()
+      ? normalizeUsername(requested)
+      : normalizeUsername(email.split('@')[0] ?? '');
+    const cleaned = raw.replace(/[^a-z0-9._-]/g, '').slice(0, 42);
+    const base = cleaned.length >= 3 ? cleaned : `cook${Date.now().toString().slice(-6)}`;
+
+    for (let index = 0; index < 50; index += 1) {
+      const username = index === 0 ? base : `${base.slice(0, 46)}-${index + 1}`;
+      const taken = await this.prisma.user.findUnique({ where: { username } });
+      if (!taken) {
+        return username;
+      }
+    }
+
+    throw new ConflictException('Не удалось подобрать имя для входа');
+  }
+
+  private isUniqueConflict(error: unknown) {
+    return Boolean(
+      error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      (error as { code?: string }).code === 'P2002',
+    );
   }
 
   private async findUserByLogin(identifier: string) {

@@ -24,6 +24,7 @@ export class AuditInterceptor implements NestInterceptor {
         }
         if (
           request.path.startsWith('/api/auth/login') ||
+          request.path.startsWith('/api/auth/register') ||
           request.path.startsWith('/api/auth/logout')
         ) {
           return;

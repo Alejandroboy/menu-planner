@@ -89,7 +89,10 @@ export class SessionAuthGuard implements CanActivate {
     }
     if (
       method === 'POST' &&
-      (path === '/auth/login' || path === '/auth/logout' || path === '/invites/accept')
+      (path === '/auth/login' ||
+        path === '/auth/register' ||
+        path === '/auth/logout' ||
+        path === '/invites/accept')
     ) {
       return true;
     }

@@ -1,0 +1,25 @@
+import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+
+export class RegisterDto {
+  @IsEmail()
+  email: string;
+
+  @IsString()
+  @MinLength(8)
+  password: string;
+
+  @IsString()
+  @MinLength(4)
+  @MaxLength(40)
+  promoCode: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  kitchenName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  username?: string;
+}

@@ -15,6 +15,7 @@ import { SuppliersModule } from './suppliers/suppliers.module';
 import { InvitesModule } from './invites/invites.module';
 import { BackupModule } from './backup/backup.module';
 import { KitchensModule } from './kitchens/kitchens.module';
+import { PromosModule } from './promos/promos.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { KitchensModule } from './kitchens/kitchens.module';
     }),
     PrismaModule,
     KitchensModule,
+    PromosModule,
     IngredientsModule,
     RecipesModule,
     MenuPlansModule,

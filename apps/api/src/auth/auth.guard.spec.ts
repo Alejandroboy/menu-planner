@@ -45,6 +45,7 @@ describe('SessionAuthGuard', () => {
     assert.equal(await guard.canActivate(context('GET', '/api/auth/session')), true);
     assert.equal(await guard.canActivate(context('GET', '/api/health')), true);
     assert.equal(await guard.canActivate(context('POST', '/api/auth/login')), true);
+    assert.equal(await guard.canActivate(context('POST', '/api/auth/register')), true);
     assert.equal(await guard.canActivate(context('POST', '/api/auth/logout')), true);
   });
 

@@ -25,9 +25,10 @@ function RootComponent() {
   const settingsQuery = useSettings();
   const settings = settingsQuery.data ?? DEFAULT_SETTINGS;
   const onLogin = pathname === '/login';
+  const onRegister = pathname === '/register';
   const onInvite = pathname.startsWith('/invite/');
   const publicCatalog = Boolean(settings.catalogPublic);
-  const allowAnonymous = onLogin || onInvite || publicCatalog;
+  const allowAnonymous = onLogin || onRegister || onInvite || publicCatalog;
 
   React.useEffect(() => {
     if (!isLoading && !settingsQuery.isLoading && !authenticated && !allowAnonymous) {

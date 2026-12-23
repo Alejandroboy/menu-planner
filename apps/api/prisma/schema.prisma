@@ -16,6 +16,7 @@ model Kitchen {
   createdAt       DateTime          @default(now())
   users           User[]
   invites         Invite[]
+  promoRedemptions PromoRedemption[]
   settings        KitchenSettings?
   units           Unit[]
   processingTypes ProcessingType[]
@@ -183,9 +184,42 @@ model User {
   sessions     Session[]
   auditEvents  AuditEvent[]
   invites      Invite[]
+  promoRedemptions PromoRedemption[]
+  promoCodes   PromoCode[]
 
   @@index([kitchenId])
   @@map("users")
+}
+
+model PromoCode {
+  id          Int               @id @default(autoincrement())
+  code        String            @unique @db.VarChar(40)
+  maxUses     Int               @default(1)
+  usedCount   Int               @default(0)
+  disabled    Boolean           @default(false)
+  expiresAt   DateTime?
+  note        String?           @db.VarChar(120)
+  createdAt   DateTime          @default(now())
+  createdById Int?
+  createdBy   User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  redemptions PromoRedemption[]
+
+  @@map("promo_codes")
+}
+
+model PromoRedemption {
+  id          Int       @id @default(autoincrement())
+  promoCodeId Int
+  promoCode   PromoCode @relation(fields: [promoCodeId], references: [id])
+  kitchenId   Int
+  kitchen     Kitchen   @relation(fields: [kitchenId], references: [id])
+  userId      Int
+  user        User      @relation(fields: [userId], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@index([promoCodeId])
+  @@index([kitchenId])
+  @@map("promo_redemptions")
 }
 
 model Invite {

@@ -13,6 +13,7 @@ import { Route as UsersRouteImport } from './routes/users'
 import { Route as UpdatesRouteImport } from './routes/updates'
 import { Route as ShoppingRouteImport } from './routes/shopping'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as RegisterRouteImport } from './routes/register'
 import { Route as QualityRouteImport } from './routes/quality'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as JournalRouteImport } from './routes/journal'
@@ -53,6 +54,11 @@ const ShoppingRoute = ShoppingRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QualityRoute = QualityRouteImport.update({
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
+  '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
   '/shopping': typeof ShoppingRoute
   '/updates': typeof UpdatesRoute
@@ -197,6 +204,7 @@ export interface FileRoutesByTo {
   '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
+  '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
   '/shopping': typeof ShoppingRoute
   '/updates': typeof UpdatesRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/journal': typeof JournalRoute
   '/login': typeof LoginRoute
   '/quality': typeof QualityRoute
+  '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
   '/shopping': typeof ShoppingRoute
   '/updates': typeof UpdatesRoute
@@ -254,6 +263,7 @@ export interface FileRouteTypes {
     | '/journal'
     | '/login'
     | '/quality'
+    | '/register'
     | '/settings'
     | '/shopping'
     | '/updates'
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/journal'
     | '/login'
     | '/quality'
+    | '/register'
     | '/settings'
     | '/shopping'
     | '/updates'
@@ -308,6 +319,7 @@ export interface FileRouteTypes {
     | '/journal'
     | '/login'
     | '/quality'
+    | '/register'
     | '/settings'
     | '/shopping'
     | '/updates'
@@ -336,6 +348,7 @@ export interface RootRouteChildren {
   JournalRoute: typeof JournalRoute
   LoginRoute: typeof LoginRoute
   QualityRoute: typeof QualityRoute
+  RegisterRoute: typeof RegisterRoute
   SettingsRoute: typeof SettingsRoute
   ShoppingRoute: typeof ShoppingRoute
   UpdatesRoute: typeof UpdatesRoute
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quality': {
@@ -544,6 +564,7 @@ const rootRouteChildren: RootRouteChildren = {
   JournalRoute: JournalRoute,
   LoginRoute: LoginRoute,
   QualityRoute: QualityRoute,
+  RegisterRoute: RegisterRoute,
   SettingsRoute: SettingsRoute,
   ShoppingRoute: ShoppingRoute,
   UpdatesRoute: UpdatesRoute,
