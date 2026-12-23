@@ -22,19 +22,21 @@ export class BackupService {
     private readonly settings: SettingsService,
   ) {}
 
-  async exportCatalog() {
+  async exportCatalog(kitchenId: number) {
     const [settings, units, processingTypes, suppliers, ingredients, recipes, menuPlans] =
       await Promise.all([
-        this.settings.get(),
-        this.prisma.unit.findMany({ orderBy: { id: 'asc' } }),
-        this.prisma.processingType.findMany({ orderBy: { id: 'asc' } }),
-        this.prisma.supplier.findMany({ orderBy: { id: 'asc' } }),
-        this.prisma.ingredient.findMany({ orderBy: { id: 'asc' } }),
+        this.settings.get(kitchenId),
+        this.prisma.unit.findMany({ where: { kitchenId }, orderBy: { id: 'asc' } }),
+        this.prisma.processingType.findMany({ where: { kitchenId }, orderBy: { id: 'asc' } }),
+        this.prisma.supplier.findMany({ where: { kitchenId }, orderBy: { id: 'asc' } }),
+        this.prisma.ingredient.findMany({ where: { kitchenId }, orderBy: { id: 'asc' } }),
         this.prisma.recipe.findMany({
+          where: { kitchenId },
           orderBy: { id: 'asc' },
           include: { ingredients: { orderBy: { id: 'asc' } } },
         }),
         this.prisma.menuPlan.findMany({
+          where: { kitchenId },
           orderBy: { id: 'asc' },
           include: { items: { orderBy: { id: 'asc' } } },
         }),
@@ -53,134 +55,137 @@ export class BackupService {
     };
   }
 
-  async importCatalog(raw: Record<string, unknown>, mode: 'merge' | 'replace' = 'merge') {
+  async importCatalog(
+    kitchenId: number,
+    raw: Record<string, unknown>,
+    mode: 'merge' | 'replace' = 'merge',
+  ) {
     const backup = this.parse(raw);
 
     await this.prisma.$transaction(async (tx) => {
       if (mode === 'replace') {
-        await tx.menuPlanItem.deleteMany();
-        await tx.menuPlan.deleteMany();
-        await tx.recipeIngredient.deleteMany();
-        await tx.recipe.deleteMany();
-        await tx.ingredient.deleteMany();
-        await tx.supplier.deleteMany();
+        await tx.menuPlan.deleteMany({ where: { kitchenId } });
+        await tx.recipe.deleteMany({ where: { kitchenId } });
+        await tx.ingredient.deleteMany({ where: { kitchenId } });
+        await tx.supplier.deleteMany({ where: { kitchenId } });
       }
 
+      const unitIds = new Map<number, number>();
+      const processingIds = new Map<number, number>();
+      const supplierIds = new Map<number, number>();
+      const ingredientIds = new Map<number, number>();
+      const recipeIds = new Map<number, number>();
+
       for (const unit of backup.units) {
-        const id = this.int(unit.id, 'unit.id');
-        await tx.unit.upsert({
-          where: { id },
-          create: {
-            id,
+        const incomingId = this.int(unit.id, 'unit.id');
+        unitIds.set(
+          incomingId,
+          await this.upsertOwned(tx, 'unit', kitchenId, incomingId, {
             name: this.str(unit.name, 'unit.name'),
             gramsPerUnit: this.optionalNumber(unit.gramsPerUnit),
-          },
-          update: {
-            name: this.str(unit.name, 'unit.name'),
-            gramsPerUnit: this.optionalNumber(unit.gramsPerUnit),
-          },
-        });
+          }),
+        );
       }
 
       for (const item of backup.processingTypes) {
-        const id = this.int(item.id, 'processingType.id');
-        const yieldKind = this.yieldKind(item.yieldKind);
-        await tx.processingType.upsert({
-          where: { id },
-          create: { id, name: this.str(item.name, 'processingType.name'), yieldKind },
-          update: { name: this.str(item.name, 'processingType.name'), yieldKind },
-        });
+        const incomingId = this.int(item.id, 'processingType.id');
+        processingIds.set(
+          incomingId,
+          await this.upsertOwned(tx, 'processingType', kitchenId, incomingId, {
+            name: this.str(item.name, 'processingType.name'),
+            yieldKind: this.yieldKind(item.yieldKind),
+          }),
+        );
       }
 
       for (const supplier of backup.suppliers) {
-        const id = this.int(supplier.id, 'supplier.id');
-        await tx.supplier.upsert({
-          where: { id },
-          create: {
-            id,
+        const incomingId = this.int(supplier.id, 'supplier.id');
+        supplierIds.set(
+          incomingId,
+          await this.upsertOwned(tx, 'supplier', kitchenId, incomingId, {
             name: this.str(supplier.name, 'supplier.name'),
             note: this.optionalStr(supplier.note),
-          },
-          update: {
-            name: this.str(supplier.name, 'supplier.name'),
-            note: this.optionalStr(supplier.note),
-          },
-        });
+          }),
+        );
       }
 
       for (const ingredient of backup.ingredients) {
-        const id = this.int(ingredient.id, 'ingredient.id');
+        const incomingId = this.int(ingredient.id, 'ingredient.id');
+        const unitId = unitIds.get(this.int(ingredient.unitId, 'ingredient.unitId'));
+        if (!unitId) {
+          throw new BadRequestException('В копии продукт ссылается на неизвестную единицу');
+        }
+        const supplierId = this.optionalInt(ingredient.supplierId);
         const data = {
           name: this.str(ingredient.name, 'ingredient.name'),
-          unitId: this.int(ingredient.unitId, 'ingredient.unitId'),
+          unitId,
           gramsPerUnit: this.num(ingredient.gramsPerUnit, 'ingredient.gramsPerUnit'),
           lossCold: this.num(ingredient.lossCold, 'ingredient.lossCold'),
           lossFry: this.num(ingredient.lossFry, 'ingredient.lossFry'),
           lossBoil: this.num(ingredient.lossBoil, 'ingredient.lossBoil'),
           lossBake: this.num(ingredient.lossBake, 'ingredient.lossBake'),
-          supplierId: this.optionalInt(ingredient.supplierId),
+          supplierId: supplierId ? (supplierIds.get(supplierId) ?? null) : null,
           packName: this.optionalStr(ingredient.packName),
           packSize: this.optionalNumber(ingredient.packSize),
         };
-        await tx.ingredient.upsert({
-          where: { id },
-          create: { id, ...data },
-          update: data,
-        });
+        ingredientIds.set(
+          incomingId,
+          await this.upsertOwned(tx, 'ingredient', kitchenId, incomingId, data),
+        );
       }
 
       for (const recipe of backup.recipes) {
-        const id = this.int(recipe.id, 'recipe.id');
-        const data = {
+        const incomingId = this.int(recipe.id, 'recipe.id');
+        const recipeId = await this.upsertOwned(tx, 'recipe', kitchenId, incomingId, {
           name: this.str(recipe.name, 'recipe.name'),
           portionWeightG: this.optionalInt(recipe.portionWeightG),
           defaultServings: this.int(recipe.defaultServings ?? 1, 'recipe.defaultServings'),
           description: this.optionalStr(recipe.description),
-        };
-        await tx.recipe.upsert({
-          where: { id },
-          create: { id, ...data },
-          update: data,
         });
+        recipeIds.set(incomingId, recipeId);
 
+        await tx.recipeIngredient.deleteMany({ where: { recipeId } });
         const rows = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
-        if (mode === 'replace' || mode === 'merge') {
-          await tx.recipeIngredient.deleteMany({ where: { recipeId: id } });
-        }
         for (const row of rows as Array<Record<string, unknown>>) {
+          const ingredientId = ingredientIds.get(
+            this.int(row.ingredientId, 'recipeIngredient.ingredientId'),
+          );
+          const processingTypeId = processingIds.get(
+            this.int(row.processingTypeId, 'recipeIngredient.processingTypeId'),
+          );
+          if (!ingredientId || !processingTypeId) {
+            throw new BadRequestException('В копии состав ссылается на неизвестный продукт');
+          }
           await tx.recipeIngredient.create({
             data: {
-              id: this.optionalInt(row.id) ?? undefined,
-              recipeId: id,
-              ingredientId: this.int(row.ingredientId, 'recipeIngredient.ingredientId'),
+              recipeId,
+              ingredientId,
               grossWeightG: this.int(row.grossWeightG, 'recipeIngredient.grossWeightG'),
               applyColdProcessing: Boolean(row.applyColdProcessing),
-              processingTypeId: this.int(row.processingTypeId, 'recipeIngredient.processingTypeId'),
+              processingTypeId,
             },
           });
         }
       }
 
       for (const plan of backup.menuPlans) {
-        const id = this.int(plan.id, 'menuPlan.id');
-        const data = {
+        const incomingId = this.int(plan.id, 'menuPlan.id');
+        const planId = await this.upsertOwned(tx, 'menuPlan', kitchenId, incomingId, {
           name: this.str(plan.name, 'menuPlan.name'),
           date: new Date(`${String(plan.date).slice(0, 10)}T00:00:00.000Z`),
           archived: Boolean(plan.archived),
-        };
-        await tx.menuPlan.upsert({
-          where: { id },
-          create: { id, ...data },
-          update: data,
         });
-        await tx.menuPlanItem.deleteMany({ where: { menuPlanId: id } });
+        await tx.menuPlanItem.deleteMany({ where: { menuPlanId: planId } });
         const items = Array.isArray(plan.items) ? plan.items : [];
         for (const item of items as Array<Record<string, unknown>>) {
+          const recipeId = recipeIds.get(this.int(item.recipeId, 'menuPlanItem.recipeId'));
+          if (!recipeId) {
+            throw new BadRequestException('В копии план ссылается на неизвестный рецепт');
+          }
           await tx.menuPlanItem.create({
             data: {
-              id: this.optionalInt(item.id) ?? undefined,
-              menuPlanId: id,
-              recipeId: this.int(item.recipeId, 'menuPlanItem.recipeId'),
+              menuPlanId: planId,
+              recipeId,
               mealType: this.mealType(item.mealType),
               servings: this.int(item.servings, 'menuPlanItem.servings'),
             },
@@ -191,9 +196,9 @@ export class BackupService {
       if (backup.settings && typeof backup.settings === 'object') {
         const settings = backup.settings;
         await tx.kitchenSettings.upsert({
-          where: { id: 1 },
+          where: { kitchenId },
           create: {
-            id: 1,
+            kitchenId,
             name: this.optionalStr(settings.name) ?? 'Меню',
             weekStartsOn: this.optionalInt(settings.weekStartsOn) ?? 1,
             catalogPublic: Boolean(settings.catalogPublic),
@@ -222,6 +227,31 @@ export class BackupService {
     });
 
     return { ok: true, mode };
+  }
+
+  private async upsertOwned(
+    tx: Prisma.TransactionClient,
+    model: 'unit' | 'processingType' | 'supplier' | 'ingredient' | 'recipe' | 'menuPlan',
+    kitchenId: number,
+    incomingId: number,
+    data: Record<string, unknown>,
+  ) {
+    const delegate = tx[model] as unknown as {
+      findUnique: (args: { where: { id: number } }) => Promise<{ id: number; kitchenId: number } | null>;
+      update: (args: { where: { id: number }; data: Record<string, unknown> }) => Promise<unknown>;
+      create: (args: { data: Record<string, unknown> }) => Promise<{ id: number }>;
+    };
+    const existing = await delegate.findUnique({ where: { id: incomingId } });
+    if (existing?.kitchenId === kitchenId) {
+      await delegate.update({ where: { id: incomingId }, data });
+      return incomingId;
+    }
+    if (!existing) {
+      const created = await delegate.create({ data: { id: incomingId, kitchenId, ...data } });
+      return created.id;
+    }
+    const created = await delegate.create({ data: { kitchenId, ...data } });
+    return created.id;
   }
 
   private parse(raw: Record<string, unknown>): BackupPayload {

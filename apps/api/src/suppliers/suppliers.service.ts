@@ -6,25 +6,26 @@ import { CreateSupplierDto, UpdateSupplierDto } from '@/suppliers/dto/supplier.d
 export class SuppliersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll() {
+  findAll(kitchenId: number) {
     return this.prisma.supplier.findMany({
+      where: { kitchenId },
       orderBy: { name: 'asc' },
       include: { _count: { select: { ingredients: true } } },
     });
   }
 
-  async create(dto: CreateSupplierDto) {
+  async create(kitchenId: number, dto: CreateSupplierDto) {
     try {
       return await this.prisma.supplier.create({
-        data: { name: dto.name, note: dto.note || null },
+        data: { kitchenId, name: dto.name, note: dto.note || null },
       });
     } catch (error) {
       this.rethrowUnique(error);
     }
   }
 
-  async update(id: number, dto: UpdateSupplierDto) {
-    await this.ensure(id);
+  async update(kitchenId: number, id: number, dto: UpdateSupplierDto) {
+    await this.ensure(kitchenId, id);
     try {
       return await this.prisma.supplier.update({
         where: { id },
@@ -38,13 +39,13 @@ export class SuppliersService {
     }
   }
 
-  async delete(id: number) {
-    await this.ensure(id);
+  async delete(kitchenId: number, id: number) {
+    await this.ensure(kitchenId, id);
     return this.prisma.supplier.delete({ where: { id } });
   }
 
-  private async ensure(id: number) {
-    const supplier = await this.prisma.supplier.findUnique({ where: { id } });
+  private async ensure(kitchenId: number, id: number) {
+    const supplier = await this.prisma.supplier.findFirst({ where: { id, kitchenId } });
     if (!supplier) {
       throw new NotFoundException('Поставщик не найден');
     }

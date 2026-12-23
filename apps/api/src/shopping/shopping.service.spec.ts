@@ -16,16 +16,16 @@ async function createService(prisma: unknown) {
 describe('ShoppingService', () => {
   it('throws when the menu plan does not exist', async () => {
     const service = await createService({
-      menuPlan: { findUnique: async () => null },
+      menuPlan: { findFirst: async () => null },
     });
 
-    await assert.rejects(() => service.getShoppingList(12), NotFoundException);
+    await assert.rejects(() => service.getShoppingList(1, 12), NotFoundException);
   });
 
   it('maps plan dishes into shopping quantities', async () => {
     const service = await createService({
       menuPlan: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           id: 12,
           items: [
             {
@@ -49,7 +49,7 @@ describe('ShoppingService', () => {
       },
     });
 
-    const lines = await service.getShoppingList(12);
+    const lines = await service.getShoppingList(1, 12);
     assert.deepEqual(lines, [
       {
         name: 'Капуста белокачанная',
@@ -92,7 +92,7 @@ describe('ShoppingService', () => {
       },
     });
 
-    const lines = await service.getCombinedShoppingList({ planIds: '1,2' });
+    const lines = await service.getCombinedShoppingList(1, { planIds: '1,2' });
     assert.deepEqual(lines, [
       {
         name: 'Капуста белокачанная',
@@ -110,7 +110,7 @@ describe('ShoppingService', () => {
   it('refuses to invent a unit weight when gramsPerUnit is zero', async () => {
     const service = await createService({
       menuPlan: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           id: 12,
           items: [
             {
@@ -135,7 +135,7 @@ describe('ShoppingService', () => {
     });
 
     await assert.rejects(
-      () => service.getShoppingList(12),
+      () => service.getShoppingList(1, 12),
       (error: unknown) => {
         assert.equal(error instanceof BadRequestException, true);
         assert.match((error as BadRequestException).message, /Соль/);

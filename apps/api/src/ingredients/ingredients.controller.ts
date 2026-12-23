@@ -4,6 +4,7 @@ import { ListQueryDto } from '@/common/list-query.dto';
 import { IngredientsService } from './ingredients.service';
 import { CreateIngredientDto } from '@/ingredients/dto/create-ingredient.dto';
 import { UpdateIngredientDto } from '@/ingredients/dto/update-ingredient.dto';
+import { CurrentKitchen } from '@/auth/current-kitchen';
 
 @ApiTags('ingredients')
 @Controller('ingredients')
@@ -11,27 +12,31 @@ export class IngredientsController {
   constructor(private readonly ingredientsService: IngredientsService) {}
 
   @Get()
-  findAll(@Query() query: ListQueryDto) {
-    return this.ingredientsService.findAll(query);
+  findAll(@CurrentKitchen() kitchenId: number, @Query() query: ListQueryDto) {
+    return this.ingredientsService.findAll(kitchenId, query);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.ingredientsService.findOne(id);
+  findOne(@CurrentKitchen() kitchenId: number, @Param('id', ParseIntPipe) id: number) {
+    return this.ingredientsService.findOne(kitchenId, id);
   }
 
   @Post()
-  create(@Body() dto: CreateIngredientDto) {
-    return this.ingredientsService.create(dto);
+  create(@CurrentKitchen() kitchenId: number, @Body() dto: CreateIngredientDto) {
+    return this.ingredientsService.create(kitchenId, dto);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateIngredientDto) {
-    return this.ingredientsService.update(id, dto);
+  update(
+    @CurrentKitchen() kitchenId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateIngredientDto,
+  ) {
+    return this.ingredientsService.update(kitchenId, id, dto);
   }
 
   @Delete(':id')
-  delete(@Param('id', ParseIntPipe) id: number) {
-    return this.ingredientsService.delete(id);
+  delete(@CurrentKitchen() kitchenId: number, @Param('id', ParseIntPipe) id: number) {
+    return this.ingredientsService.delete(kitchenId, id);
   }
 }

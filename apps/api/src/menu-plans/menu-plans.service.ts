@@ -38,8 +38,9 @@ const menuPlanInclude = {
 export class MenuPlansService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  async findAll(query: ListQueryDto = {}) {
+  async findAll(kitchenId: number, query: ListQueryDto = {}) {
     const where = {
+      kitchenId,
       ...nameContains(query.q),
       ...(query.archived === 'all'
         ? {}
@@ -69,9 +70,9 @@ export class MenuPlansService {
     return pageResult(items, total, query);
   }
 
-  async findOne(id: number) {
-    const menuPlan = await this.prismaService.menuPlan.findUnique({
-      where: { id },
+  async findOne(kitchenId: number, id: number) {
+    const menuPlan = await this.prismaService.menuPlan.findFirst({
+      where: { id, kitchenId },
       include: menuPlanInclude,
     });
 
@@ -82,30 +83,31 @@ export class MenuPlansService {
     return menuPlan;
   }
 
-  create(dto: CreateMenuPlanDto) {
+  create(kitchenId: number, dto: CreateMenuPlanDto) {
     return this.prismaService.menuPlan.create({
-      data: dto,
+      data: { ...dto, kitchenId },
     });
   }
 
-  async update(id: number, dto: UpdateMenuPlanDto) {
-    await this.findOne(id);
+  async update(kitchenId: number, id: number, dto: UpdateMenuPlanDto) {
+    await this.findOne(kitchenId, id);
     return this.prismaService.menuPlan.update({
       where: { id },
       data: dto,
     });
   }
 
-  async delete(id: number) {
-    await this.findOne(id);
+  async delete(kitchenId: number, id: number) {
+    await this.findOne(kitchenId, id);
     return this.prismaService.menuPlan.delete({
       where: { id },
     });
   }
 
-  async archiveBefore(date: string) {
+  async archiveBefore(kitchenId: number, date: string) {
     const result = await this.prismaService.menuPlan.updateMany({
       where: {
+        kitchenId,
         archived: false,
         date: { lt: new Date(`${date.slice(0, 10)}T00:00:00.000Z`) },
       },
@@ -114,12 +116,13 @@ export class MenuPlansService {
     return { archived: result.count };
   }
 
-  async duplicate(id: number, dto: DuplicateMenuPlanDto) {
-    const source = await this.findOne(id);
+  async duplicate(kitchenId: number, id: number, dto: DuplicateMenuPlanDto) {
+    const source = await this.findOne(kitchenId, id);
     const factor = dto.servingsFactor ?? 1;
     const created = await this.prismaService.$transaction(async (tx) => {
       const plan = await tx.menuPlan.create({
         data: {
+          kitchenId,
           name: dto.name?.trim() || source.name,
           date: dto.date,
         },
@@ -139,11 +142,11 @@ export class MenuPlansService {
       return plan;
     });
 
-    return this.findOne(created.id);
+    return this.findOne(kitchenId, created.id);
   }
 
-  async scaleServings(id: number, dto: ScaleMenuPlanServingsDto) {
-    const plan = await this.findOne(id);
+  async scaleServings(kitchenId: number, id: number, dto: ScaleMenuPlanServingsDto) {
+    const plan = await this.findOne(kitchenId, id);
 
     if (plan.items.length > 0) {
       await this.prismaService.$transaction(
@@ -156,19 +159,24 @@ export class MenuPlansService {
       );
     }
 
-    return this.findOne(id);
+    return this.findOne(kitchenId, id);
   }
 
-  async addMenuItem(menuPlanId: number, dto: AddMenuPlanItemDto) {
-    await this.findOne(menuPlanId);
-    await this.assertRecipeReadyForPlan(dto.recipeId);
+  async addMenuItem(kitchenId: number, menuPlanId: number, dto: AddMenuPlanItemDto) {
+    await this.findOne(kitchenId, menuPlanId);
+    await this.assertRecipeReadyForPlan(kitchenId, dto.recipeId);
     return this.prismaService.menuPlanItem.create({
       data: { ...dto, menuPlanId },
     });
   }
 
-  async updateMenuItem(menuPlanId: number, itemId: number, dto: UpdateMenuPlanItemDto) {
-    await this.findOne(menuPlanId);
+  async updateMenuItem(
+    kitchenId: number,
+    menuPlanId: number,
+    itemId: number,
+    dto: UpdateMenuPlanItemDto,
+  ) {
+    await this.findOne(kitchenId, menuPlanId);
     const existing = await this.prismaService.menuPlanItem.findFirst({
       where: { id: itemId, menuPlanId },
     });
@@ -178,7 +186,7 @@ export class MenuPlansService {
     }
 
     if (dto.recipeId) {
-      await this.assertRecipeReadyForPlan(dto.recipeId);
+      await this.assertRecipeReadyForPlan(kitchenId, dto.recipeId);
     }
 
     return this.prismaService.menuPlanItem.update({
@@ -187,8 +195,8 @@ export class MenuPlansService {
     });
   }
 
-  async deleteMenuItem(menuPlanId: number, id: number) {
-    await this.findOne(menuPlanId);
+  async deleteMenuItem(kitchenId: number, menuPlanId: number, id: number) {
+    await this.findOne(kitchenId, menuPlanId);
     const existing = await this.prismaService.menuPlanItem.findFirst({
       where: { id, menuPlanId },
     });
@@ -198,9 +206,9 @@ export class MenuPlansService {
     return this.prismaService.menuPlanItem.delete({ where: { id } });
   }
 
-  private async assertRecipeReadyForPlan(recipeId: number) {
-    const recipe = await this.prismaService.recipe.findUnique({
-      where: { id: recipeId },
+  private async assertRecipeReadyForPlan(kitchenId: number, recipeId: number) {
+    const recipe = await this.prismaService.recipe.findFirst({
+      where: { id: recipeId, kitchenId },
       include: {
         ingredients: {
           include: { ingredient: { select: { name: true } } },

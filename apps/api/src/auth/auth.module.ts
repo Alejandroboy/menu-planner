@@ -6,9 +6,10 @@ import { SessionAuthGuard } from '@/auth/auth.guard';
 import { LoginAttemptLimiter, PrismaAttemptStore } from '@/auth/login-attempt-limiter';
 import { PrismaService } from '@/prisma/prisma.service';
 import { SettingsModule } from '@/settings/settings.module';
+import { KitchensModule } from '@/kitchens/kitchens.module';
 
 @Module({
-  imports: [SettingsModule],
+  imports: [SettingsModule, KitchensModule],
   controllers: [AuthController],
   providers: [
     AuthService,

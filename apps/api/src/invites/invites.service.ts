@@ -13,9 +13,9 @@ import { AcceptInviteDto } from '@/invites/dto/accept-invite.dto';
 export class InvitesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll() {
+  findAll(kitchenId: number) {
     return this.prisma.invite.findMany({
-      where: { usedAt: null, expiresAt: { gt: new Date() } },
+      where: { kitchenId, usedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
@@ -26,11 +26,12 @@ export class InvitesService {
     });
   }
 
-  async create(dto: CreateInviteDto, createdById: number) {
+  async create(kitchenId: number, dto: CreateInviteDto, createdById: number) {
     const token = createSessionToken();
     const days = dto.days ?? 7;
     const invite = await this.prisma.invite.create({
       data: {
+        kitchenId,
         tokenHash: hashSessionToken(token),
         role: dto.role,
         expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
@@ -60,6 +61,7 @@ export class InvitesService {
       const user = await this.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({
           data: {
+            kitchenId: invite.kitchenId,
             username,
             passwordHash: await hashPassword(dto.password),
             role: invite.role,
@@ -81,8 +83,8 @@ export class InvitesService {
     }
   }
 
-  async revoke(id: number) {
-    const invite = await this.prisma.invite.findUnique({ where: { id } });
+  async revoke(kitchenId: number, id: number) {
+    const invite = await this.prisma.invite.findFirst({ where: { id, kitchenId } });
     if (!invite) {
       throw new NotFoundException('Приглашение не найдено');
     }

@@ -16,22 +16,25 @@ import {
 export class CatalogService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  findUnits() {
+  findUnits(kitchenId: number) {
     return this.prismaService.unit.findMany({
+      where: { kitchenId },
       orderBy: { id: 'asc' },
     });
   }
 
-  findProcessingTypes() {
+  findProcessingTypes(kitchenId: number) {
     return this.prismaService.processingType.findMany({
+      where: { kitchenId },
       orderBy: { id: 'asc' },
     });
   }
 
-  async createUnit(dto: CreateUnitDto) {
+  async createUnit(kitchenId: number, dto: CreateUnitDto) {
     try {
       return await this.prismaService.unit.create({
         data: {
+          kitchenId,
           name: dto.name,
           gramsPerUnit: dto.gramsPerUnit ?? null,
         },
@@ -41,8 +44,8 @@ export class CatalogService {
     }
   }
 
-  async updateUnit(id: number, dto: UpdateUnitDto) {
-    await this.ensureUnit(id);
+  async updateUnit(kitchenId: number, id: number, dto: UpdateUnitDto) {
+    await this.ensureUnit(kitchenId, id);
     try {
       return await this.prismaService.unit.update({
         where: { id },
@@ -56,10 +59,10 @@ export class CatalogService {
     }
   }
 
-  async deleteUnit(id: number) {
-    const unit = await this.ensureUnit(id);
+  async deleteUnit(kitchenId: number, id: number) {
+    const unit = await this.ensureUnit(kitchenId, id);
     const usages = await this.prismaService.ingredient.findMany({
-      where: { unitId: id },
+      where: { unitId: id, kitchenId },
       select: { name: true },
     });
     if (usages.length > 0) {
@@ -76,10 +79,11 @@ export class CatalogService {
     return this.prismaService.unit.delete({ where: { id } });
   }
 
-  async createProcessingType(dto: CreateProcessingTypeDto) {
+  async createProcessingType(kitchenId: number, dto: CreateProcessingTypeDto) {
     try {
       return await this.prismaService.processingType.create({
         data: {
+          kitchenId,
           name: dto.name,
           yieldKind: dto.yieldKind ?? 'NONE',
         },
@@ -89,8 +93,8 @@ export class CatalogService {
     }
   }
 
-  async updateProcessingType(id: number, dto: UpdateProcessingTypeDto) {
-    await this.ensureProcessingType(id);
+  async updateProcessingType(kitchenId: number, id: number, dto: UpdateProcessingTypeDto) {
+    await this.ensureProcessingType(kitchenId, id);
     try {
       return await this.prismaService.processingType.update({
         where: { id },
@@ -101,8 +105,8 @@ export class CatalogService {
     }
   }
 
-  async deleteProcessingType(id: number) {
-    const processingType = await this.ensureProcessingType(id);
+  async deleteProcessingType(kitchenId: number, id: number) {
+    const processingType = await this.ensureProcessingType(kitchenId, id);
     const usages = await this.prismaService.recipeIngredient.findMany({
       where: { processingTypeId: id },
       select: { recipe: { select: { name: true } } },
@@ -121,16 +125,18 @@ export class CatalogService {
     return this.prismaService.processingType.delete({ where: { id } });
   }
 
-  private async ensureUnit(id: number) {
-    const unit = await this.prismaService.unit.findUnique({ where: { id } });
+  private async ensureUnit(kitchenId: number, id: number) {
+    const unit = await this.prismaService.unit.findFirst({ where: { id, kitchenId } });
     if (!unit) {
       throw new NotFoundException('Единица не найдена');
     }
     return unit;
   }
 
-  private async ensureProcessingType(id: number) {
-    const processingType = await this.prismaService.processingType.findUnique({ where: { id } });
+  private async ensureProcessingType(kitchenId: number, id: number) {
+    const processingType = await this.prismaService.processingType.findFirst({
+      where: { id, kitchenId },
+    });
     if (!processingType) {
       throw new NotFoundException('Тип обработки не найден');
     }

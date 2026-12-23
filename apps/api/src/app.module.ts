@@ -14,6 +14,7 @@ import { SettingsModule } from './settings/settings.module';
 import { SuppliersModule } from './suppliers/suppliers.module';
 import { InvitesModule } from './invites/invites.module';
 import { BackupModule } from './backup/backup.module';
+import { KitchensModule } from './kitchens/kitchens.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { BackupModule } from './backup/backup.module';
       envFilePath: '.env',
     }),
     PrismaModule,
+    KitchensModule,
     IngredientsModule,
     RecipesModule,
     MenuPlansModule,

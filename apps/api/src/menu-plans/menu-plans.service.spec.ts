@@ -27,11 +27,12 @@ describe('MenuPlansService', () => {
       },
     });
 
-    await service.findAll();
+    await service.findAll(1);
     assert.deepEqual((received as { orderBy: unknown }).orderBy, [
       { date: 'desc' },
       { name: 'asc' },
     ]);
+    assert.equal((received as { where: { kitchenId: number } }).where.kitchenId, 1);
   });
 
   it('returns a page of plans when a limit is set', async () => {
@@ -43,22 +44,22 @@ describe('MenuPlansService', () => {
       $transaction: async (operations: Array<Promise<unknown>>) => Promise.all(operations),
     });
 
-    const page = await service.findAll({ limit: 1, offset: 0 });
+    const page = await service.findAll(1, { limit: 1, offset: 0 });
     assert.deepEqual(page, { items: [plan], total: 3, limit: 1, offset: 0 });
   });
 
   it('throws when the plan does not exist', async () => {
     const service = await createService({
-      menuPlan: { findUnique: async () => null },
+      menuPlan: { findFirst: async () => null },
     });
 
-    await assert.rejects(() => service.findOne(4), NotFoundException);
+    await assert.rejects(() => service.findOne(1, 4), NotFoundException);
   });
 
   it('refuses to update or delete a dish that belongs to another plan', async () => {
     const findFirstCalls: unknown[] = [];
     const service = await createService({
-      menuPlan: { findUnique: async () => plan },
+      menuPlan: { findFirst: async () => plan },
       menuPlanItem: {
         findFirst: async (args: unknown) => {
           findFirstCalls.push(args);
@@ -73,8 +74,8 @@ describe('MenuPlansService', () => {
       },
     });
 
-    await assert.rejects(() => service.updateMenuItem(4, 18, { servings: 2 }), NotFoundException);
-    await assert.rejects(() => service.deleteMenuItem(4, 18), NotFoundException);
+    await assert.rejects(() => service.updateMenuItem(1, 4, 18, { servings: 2 }), NotFoundException);
+    await assert.rejects(() => service.deleteMenuItem(1, 4, 18), NotFoundException);
     assert.deepEqual(findFirstCalls, [
       { where: { id: 18, menuPlanId: 4 } },
       { where: { id: 18, menuPlanId: 4 } },
@@ -83,29 +84,29 @@ describe('MenuPlansService', () => {
 
   it('throws when updating a dish to a missing recipe', async () => {
     const service = await createService({
-      menuPlan: { findUnique: async () => plan },
+      menuPlan: { findFirst: async () => plan },
       menuPlanItem: {
         findFirst: async () => ({ id: 18, menuPlanId: 4 }),
         update: async () => {
           throw new Error('should not update');
         },
       },
-      recipe: { findUnique: async () => null },
+      recipe: { findFirst: async () => null },
     });
 
-    await assert.rejects(() => service.updateMenuItem(4, 18, { recipeId: 99 }), NotFoundException);
+    await assert.rejects(() => service.updateMenuItem(1, 4, 18, { recipeId: 99 }), NotFoundException);
   });
 
   it('refuses to put a recipe with missing brutto weights into a plan', async () => {
     const service = await createService({
-      menuPlan: { findUnique: async () => plan },
+      menuPlan: { findFirst: async () => plan },
       menuPlanItem: {
         create: async () => {
           throw new Error('should not create');
         },
       },
       recipe: {
-        findUnique: async () => ({
+        findFirst: async () => ({
           id: 77,
           name: 'Азу по-татарски',
           ingredients: [{ grossWeightG: 0, ingredient: { name: 'Картофель' } }],
@@ -114,7 +115,7 @@ describe('MenuPlansService', () => {
     });
 
     await assert.rejects(
-      () => service.addMenuItem(4, { recipeId: 77, mealType: 'LUNCH', servings: 2 } as never),
+      () => service.addMenuItem(1, 4, { recipeId: 77, mealType: 'LUNCH', servings: 2 } as never),
       BadRequestException,
     );
   });
@@ -132,7 +133,7 @@ describe('MenuPlansService', () => {
     };
     const service = await createService({
       menuPlan: {
-        findUnique: async ({ where }: { where: { id: number } }) =>
+        findFirst: async ({ where }: { where: { id: number } }) =>
           where.id === 4 ? source : { ...source, id: 9, name: 'Вторник' },
       },
       $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
@@ -152,7 +153,7 @@ describe('MenuPlansService', () => {
         }),
     });
 
-    await service.duplicate(4, {
+    await service.duplicate(1, 4, {
       name: 'Вторник',
       date: new Date('2026-12-22'),
       servingsFactor: 2,

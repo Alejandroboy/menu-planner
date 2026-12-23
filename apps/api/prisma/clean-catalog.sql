@@ -2,10 +2,20 @@
 -- Does not invent missing brutto weights or rewrite historical plan dates.
 
 UPDATE ingredients
-SET "unitId" = (SELECT id FROM units WHERE name = 'кг.')
+SET "unitId" = (
+  SELECT units.id
+  FROM units
+  WHERE units.name = 'кг.'
+    AND units."kitchenId" = ingredients."kitchenId"
+)
 WHERE name IN ('Колбаса копченая', 'Чернослив')
   AND "gramsPerUnit" >= 100
-  AND "unitId" = (SELECT id FROM units WHERE name = 'гр.');
+  AND "unitId" = (
+    SELECT units.id
+    FROM units
+    WHERE units.name = 'гр.'
+      AND units."kitchenId" = ingredients."kitchenId"
+  );
 
 UPDATE recipes
 SET name = 'Лапша с овощами'
@@ -57,10 +67,10 @@ WITH computed AS (
             WHEN row."applyColdProcessing" THEN row."grossWeightG" * ingredient."lossCold"
             ELSE row."grossWeightG"
           END
-        ) * CASE row."processingTypeId"
-          WHEN 1 THEN ingredient."lossBoil"
-          WHEN 2 THEN ingredient."lossFry"
-          WHEN 3 THEN ingredient."lossBake"
+        ) * CASE processing."yieldKind"
+          WHEN 'BOIL' THEN ingredient."lossBoil"
+          WHEN 'FRY' THEN ingredient."lossFry"
+          WHEN 'BAKE' THEN ingredient."lossBake"
           ELSE 1
         END
       )
@@ -68,6 +78,7 @@ WITH computed AS (
   FROM recipes AS recipe
   JOIN recipe_ingredients AS row ON row."recipeId" = recipe.id
   JOIN ingredients AS ingredient ON ingredient.id = row."ingredientId"
+  JOIN processing_types AS processing ON processing.id = row."processingTypeId"
   WHERE COALESCE(recipe."portionWeightG", 0) <= 0
     AND NOT EXISTS (
       SELECT 1

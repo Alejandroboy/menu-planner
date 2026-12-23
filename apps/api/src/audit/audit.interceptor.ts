@@ -13,7 +13,13 @@ export class AuditInterceptor implements NestInterceptor {
 
     return next.handle().pipe(
       tap(() => {
-        if (!request.user || method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+        if (
+          !request.user ||
+          !request.kitchenId ||
+          method === 'GET' ||
+          method === 'HEAD' ||
+          method === 'OPTIONS'
+        ) {
           return;
         }
         if (
@@ -26,6 +32,7 @@ export class AuditInterceptor implements NestInterceptor {
         void this.prisma.auditEvent
           .create({
             data: {
+              kitchenId: request.kitchenId,
               userId: request.user.id,
               username: request.user.username,
               action: method,

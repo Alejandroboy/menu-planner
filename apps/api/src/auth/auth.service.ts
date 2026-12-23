@@ -13,6 +13,7 @@ import {
   readCookie,
 } from '@/auth/auth.crypto';
 import { SessionUser } from '@/auth/auth.types';
+import { KitchensService } from '@/kitchens/kitchens.service';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -21,6 +22,7 @@ export class AuthService implements OnModuleInit {
   constructor(
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
+    private readonly kitchens: KitchensService,
   ) {}
 
   async onModuleInit() {
@@ -131,6 +133,7 @@ export class AuthService implements OnModuleInit {
   }
 
   private async ensureBootstrapAdmin() {
+    const kitchen = await this.kitchens.ensureFounderKitchen();
     const existing = await this.prisma.user.count();
     if (existing > 0) {
       return;
@@ -144,6 +147,7 @@ export class AuthService implements OnModuleInit {
     const username = normalizeUsername(this.config.get<string>('AUTH_USERNAME') || 'admin');
     await this.prisma.user.create({
       data: {
+        kitchenId: kitchen.id,
         username,
         passwordHash: await hashPassword(password),
         role: 'ADMIN',
@@ -156,7 +160,8 @@ export class AuthService implements OnModuleInit {
     id: number;
     username: string;
     role: SessionUser['role'];
+    kitchenId: number;
   }): SessionUser {
-    return { id: user.id, username: user.username, role: user.role };
+    return { id: user.id, username: user.username, role: user.role, kitchenId: user.kitchenId };
   }
 }

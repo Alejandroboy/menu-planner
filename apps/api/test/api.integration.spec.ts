@@ -6,6 +6,8 @@ import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { createTestApp } from './create-app';
 import { requireAuthPassword } from './load-env';
+import { KitchensService } from '../src/kitchens/kitchens.service';
+import { hashPassword } from '../src/auth/auth.crypto';
 
 const stamp = `apitest-${Date.now()}`;
 
@@ -479,5 +481,88 @@ describe('API integration', () => {
       .send({ username: 'admin', password });
     assert.equal(locked.status, 429);
     assert.equal(locked.body.message, 'Слишком много попыток входа. Попробуйте через 15 минут.');
+  });
+
+  it('keeps a new kitchen on the starter pack and away from the founder catalog', async () => {
+    const founderRecipes = await agent.get('/api/recipes');
+    assert.equal(founderRecipes.status, 200);
+    const starterNames = new Set([
+      'Каша овсяная',
+      'Омлет',
+      'Салат из помидоров и огурцов',
+      'Салат из капусты',
+      'Борщ',
+      'Суп с фрикадельками',
+      'Рассольник',
+      'Греча с грибами',
+      'Пюре картофельное',
+      'Гуляш',
+      'Овощи с фаршем в сметане',
+      'Лапша с овощами',
+    ]);
+    const founderRecipe = (founderRecipes.body as Array<{ id: number; name: string }>).find(
+      (item) => !starterNames.has(item.name),
+    );
+    assert.equal(Boolean(founderRecipe), true);
+
+    const kitchens = app.get(KitchensService);
+    const kitchen = await kitchens.createKitchen({
+      name: `${stamp}-вторая`,
+      starter: true,
+    });
+    const prisma = new PrismaClient();
+    const username = `${stamp}-second-admin`;
+    await prisma.user.create({
+      data: {
+        kitchenId: kitchen.id,
+        username,
+        passwordHash: await hashPassword('second-pass'),
+        role: 'ADMIN',
+      },
+    });
+
+    const second = request.agent(app.getHttpServer());
+    const login = await second.post('/api/auth/login').send({
+      username,
+      password: 'second-pass',
+    });
+    assert.equal(login.status, 201);
+    assert.equal(login.body.user.kitchenId, kitchen.id);
+
+    const recipes = await second.get('/api/recipes');
+    assert.equal(recipes.status, 200);
+    assert.equal(recipes.body.length, 12);
+    assert.equal(
+      recipes.body.some((item: { name: string }) => item.name === 'Борщ'),
+      true,
+    );
+    assert.equal(
+      recipes.body.some((item: { name: string }) => item.name === founderRecipe?.name),
+      false,
+    );
+
+    const stolen = await second.get(`/api/recipes/${founderRecipe?.id}`);
+    assert.equal(stolen.status, 404);
+
+    const founderAgain = await agent.get(`/api/recipes/${founderRecipe?.id}`);
+    assert.equal(founderAgain.status, 200);
+    assert.equal(founderAgain.body.name, founderRecipe?.name);
+
+    const units = await second.get('/api/units');
+    assert.equal(units.body.length, 4);
+    assert.equal(
+      units.body.some((unit: { id: number }) => unit.id === 1),
+      false,
+    );
+
+    await prisma.session.deleteMany({ where: { user: { kitchenId: kitchen.id } } });
+    await prisma.user.deleteMany({ where: { kitchenId: kitchen.id } });
+    await prisma.recipe.deleteMany({ where: { kitchenId: kitchen.id } });
+    await prisma.ingredient.deleteMany({ where: { kitchenId: kitchen.id } });
+    await prisma.processingType.deleteMany({ where: { kitchenId: kitchen.id } });
+    await prisma.unit.deleteMany({ where: { kitchenId: kitchen.id } });
+    await prisma.kitchenSettings.deleteMany({ where: { kitchenId: kitchen.id } });
+    await prisma.kitchen.delete({ where: { id: kitchen.id } });
+    await prisma.$disconnect();
   });
 });

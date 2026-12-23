@@ -3,14 +3,15 @@ import { AuthenticatedRequest } from '@/auth/auth.types';
 import { InvitesService } from '@/invites/invites.service';
 import { CreateInviteDto } from '@/invites/dto/create-invite.dto';
 import { AcceptInviteDto } from '@/invites/dto/accept-invite.dto';
+import { CurrentKitchen } from '@/auth/current-kitchen';
 
 @Controller('invites')
 export class InvitesController {
   constructor(private readonly invitesService: InvitesService) {}
 
   @Get()
-  findAll() {
-    return this.invitesService.findAll();
+  findAll(@CurrentKitchen() kitchenId: number) {
+    return this.invitesService.findAll(kitchenId);
   }
 
   @Get('preview')
@@ -19,8 +20,12 @@ export class InvitesController {
   }
 
   @Post()
-  create(@Body() dto: CreateInviteDto, @Req() request: AuthenticatedRequest) {
-    return this.invitesService.create(dto, request.user?.id ?? 0);
+  create(
+    @CurrentKitchen() kitchenId: number,
+    @Body() dto: CreateInviteDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.invitesService.create(kitchenId, dto, request.user?.id ?? 0);
   }
 
   @Post('accept')
@@ -29,7 +34,7 @@ export class InvitesController {
   }
 
   @Delete(':id')
-  revoke(@Param('id', ParseIntPipe) id: number) {
-    return this.invitesService.revoke(id);
+  revoke(@CurrentKitchen() kitchenId: number, @Param('id', ParseIntPipe) id: number) {
+    return this.invitesService.revoke(kitchenId, id);
   }
 }

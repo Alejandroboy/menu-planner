@@ -42,8 +42,8 @@ const recipeInclude = {
 export class RecipesService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  async findAll(query: ListQueryDto = {}) {
-    const where = nameContains(query.q);
+  async findAll(kitchenId: number, query: ListQueryDto = {}) {
+    const where = { kitchenId, ...nameContains(query.q) };
     const orderBy = { name: 'asc' as const };
 
     if (!wantsPage(query)) {
@@ -68,9 +68,9 @@ export class RecipesService {
     return pageResult(items, total, query);
   }
 
-  async findOne(id: number) {
-    const recipe = await this.prismaService.recipe.findUnique({
-      where: { id },
+  async findOne(kitchenId: number, id: number) {
+    const recipe = await this.prismaService.recipe.findFirst({
+      where: { id, kitchenId },
       include: recipeInclude,
     });
 
@@ -81,23 +81,24 @@ export class RecipesService {
     return recipe;
   }
 
-  create(dto: CreateRecipeDto) {
-    return this.prismaService.recipe.create({ data: dto });
+  create(kitchenId: number, dto: CreateRecipeDto) {
+    return this.prismaService.recipe.create({ data: { ...dto, kitchenId } });
   }
 
-  async update(id: number, dto: UpdateRecipeDto) {
-    await this.findOne(id);
+  async update(kitchenId: number, id: number, dto: UpdateRecipeDto) {
+    await this.findOne(kitchenId, id);
     return this.prismaService.recipe.update({
       where: { id },
       data: dto,
     });
   }
 
-  async duplicate(id: number, dto: DuplicateRecipeDto = {}) {
-    const source = await this.findOne(id);
+  async duplicate(kitchenId: number, id: number, dto: DuplicateRecipeDto = {}) {
+    const source = await this.findOne(kitchenId, id);
     const created = await this.prismaService.$transaction(async (tx) => {
       const recipe = await tx.recipe.create({
         data: {
+          kitchenId,
           name: dto.name?.trim() || recipeCopyName(source.name),
           description: source.description,
           portionWeightG: source.portionWeightG,
@@ -120,11 +121,11 @@ export class RecipesService {
       return recipe;
     });
 
-    return this.findOne(created.id);
+    return this.findOne(kitchenId, created.id);
   }
 
-  async delete(id: number) {
-    const recipe = await this.findOne(id);
+  async delete(kitchenId: number, id: number) {
+    const recipe = await this.findOne(kitchenId, id);
     const usages = await this.prismaService.menuPlanItem.findMany({
       where: { recipeId: id },
       select: { menuPlan: { select: { name: true } } },
@@ -145,16 +146,22 @@ export class RecipesService {
     return this.prismaService.recipe.delete({ where: { id } });
   }
 
-  async addIngredient(recipeId: number, dto: AddRecipeIngredientDto) {
-    await this.findOne(recipeId);
-    await this.assertIngredientExists(dto.ingredientId);
+  async addIngredient(kitchenId: number, recipeId: number, dto: AddRecipeIngredientDto) {
+    await this.findOne(kitchenId, recipeId);
+    await this.assertIngredientExists(kitchenId, dto.ingredientId);
+    await this.assertProcessingTypeExists(kitchenId, dto.processingTypeId);
     return this.prismaService.recipeIngredient.create({
       data: { ...dto, recipeId },
     });
   }
 
-  async updateIngredient(recipeId: number, id: number, dto: UpdateRecipeIngredientDto) {
-    await this.findOne(recipeId);
+  async updateIngredient(
+    kitchenId: number,
+    recipeId: number,
+    id: number,
+    dto: UpdateRecipeIngredientDto,
+  ) {
+    await this.findOne(kitchenId, recipeId);
     const existing = await this.prismaService.recipeIngredient.findFirst({
       where: { id, recipeId },
     });
@@ -162,7 +169,10 @@ export class RecipesService {
       throw new NotFoundException(`Recipe ingredient with id ${id} not found`);
     }
     if (dto.ingredientId) {
-      await this.assertIngredientExists(dto.ingredientId);
+      await this.assertIngredientExists(kitchenId, dto.ingredientId);
+    }
+    if (dto.processingTypeId) {
+      await this.assertProcessingTypeExists(kitchenId, dto.processingTypeId);
     }
     return this.prismaService.recipeIngredient.update({
       where: { id },
@@ -170,8 +180,8 @@ export class RecipesService {
     });
   }
 
-  async deleteIngredient(recipeId: number, id: number) {
-    await this.findOne(recipeId);
+  async deleteIngredient(kitchenId: number, recipeId: number, id: number) {
+    await this.findOne(kitchenId, recipeId);
     const existing = await this.prismaService.recipeIngredient.findFirst({
       where: { id, recipeId },
     });
@@ -183,13 +193,23 @@ export class RecipesService {
     });
   }
 
-  private async assertIngredientExists(ingredientId: number) {
-    const ingredient = await this.prismaService.ingredient.findUnique({
-      where: { id: ingredientId },
+  private async assertIngredientExists(kitchenId: number, ingredientId: number) {
+    const ingredient = await this.prismaService.ingredient.findFirst({
+      where: { id: ingredientId, kitchenId },
       select: { id: true },
     });
     if (!ingredient) {
       throw new NotFoundException(`Ingredient ${ingredientId} not found`);
+    }
+  }
+
+  private async assertProcessingTypeExists(kitchenId: number, processingTypeId: number) {
+    const processingType = await this.prismaService.processingType.findFirst({
+      where: { id: processingTypeId, kitchenId },
+      select: { id: true },
+    });
+    if (!processingType) {
+      throw new NotFoundException(`Processing type ${processingTypeId} not found`);
     }
   }
 }

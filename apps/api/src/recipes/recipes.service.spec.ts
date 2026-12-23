@@ -8,7 +8,7 @@ import { RecipesService } from './recipes.service';
 
 type PrismaMock = {
   recipe: {
-    findUnique: (args: unknown) => Promise<unknown>;
+    findFirst: (args: unknown) => Promise<unknown>;
     findMany: (args: unknown) => Promise<unknown>;
     create: (args: unknown) => Promise<unknown>;
     update: (args: unknown) => Promise<unknown>;
@@ -25,13 +25,19 @@ type PrismaMock = {
     delete: (args: unknown) => Promise<unknown>;
   };
   ingredient: {
-    findUnique: (args: unknown) => Promise<unknown>;
+    findFirst: (args: unknown) => Promise<unknown>;
+  };
+  processingType?: {
+    findFirst: (args: unknown) => Promise<unknown>;
   };
   $transaction?: (fn: (tx: PrismaMock) => Promise<unknown>) => Promise<unknown>;
 };
 
 const unusedIngredient = {
-  findUnique: async () => ({ id: 3 }),
+  findFirst: async () => ({ id: 3 }),
+};
+const unusedProcessing = {
+  findFirst: async () => ({ id: 4 }),
 };
 
 async function createService(prisma: PrismaMock) {
@@ -55,7 +61,7 @@ describe('RecipesService', () => {
   it('throws when the recipe does not exist', async () => {
     const service = await createService({
       recipe: {
-        findUnique: async () => null,
+        findFirst: async () => null,
         findMany: async () => [],
         create: async () => recipe(),
         update: async () => recipe(),
@@ -71,14 +77,14 @@ describe('RecipesService', () => {
       ingredient: unusedIngredient,
     });
 
-    await assert.rejects(() => service.findOne(99), NotFoundException);
+    await assert.rejects(() => service.findOne(1, 99), NotFoundException);
   });
 
   it('blocks deleting a recipe that is used in a menu plan', async () => {
     let deleted = false;
     const service = await createService({
       recipe: {
-        findUnique: async () => recipe(),
+        findFirst: async () => recipe(),
         findMany: async () => [],
         create: async () => recipe(),
         update: async () => recipe(),
@@ -99,7 +105,7 @@ describe('RecipesService', () => {
       ingredient: unusedIngredient,
     });
 
-    await assert.rejects(() => service.delete(10), ConflictException);
+    await assert.rejects(() => service.delete(1, 10), ConflictException);
     assert.equal(deleted, false);
   });
 
@@ -107,7 +113,7 @@ describe('RecipesService', () => {
     let deletedId: number | undefined;
     const service = await createService({
       recipe: {
-        findUnique: async () => recipe(),
+        findFirst: async () => recipe(),
         findMany: async () => [],
         create: async () => recipe(),
         update: async () => recipe(),
@@ -126,7 +132,7 @@ describe('RecipesService', () => {
       ingredient: unusedIngredient,
     });
 
-    await service.delete(10);
+    await service.delete(1, 10);
     assert.equal(deletedId, 10);
   });
 
@@ -134,7 +140,7 @@ describe('RecipesService', () => {
     const findFirstCalls: unknown[] = [];
     const service = await createService({
       recipe: {
-        findUnique: async () => recipe(),
+        findFirst: async () => recipe(),
         findMany: async () => [],
         create: async () => recipe(),
         update: async () => recipe(),
@@ -158,10 +164,10 @@ describe('RecipesService', () => {
     });
 
     await assert.rejects(
-      () => service.updateIngredient(10, 55, { grossWeightG: 20 }),
+      () => service.updateIngredient(1, 10, 55, { grossWeightG: 20 }),
       NotFoundException,
     );
-    await assert.rejects(() => service.deleteIngredient(10, 55), NotFoundException);
+    await assert.rejects(() => service.deleteIngredient(1, 10, 55), NotFoundException);
     assert.deepEqual(findFirstCalls, [
       { where: { id: 55, recipeId: 10 } },
       { where: { id: 55, recipeId: 10 } },
@@ -172,7 +178,7 @@ describe('RecipesService', () => {
     let created = false;
     const service = await createService({
       recipe: {
-        findUnique: async () => null,
+        findFirst: async () => null,
         findMany: async () => [],
         create: async () => recipe(),
         update: async () => recipe(),
@@ -193,7 +199,7 @@ describe('RecipesService', () => {
 
     await assert.rejects(
       () =>
-        service.addIngredient(99, {
+        service.addIngredient(1, 99, {
           ingredientId: 3,
           grossWeightG: 40,
           processingTypeId: 4,
@@ -207,7 +213,7 @@ describe('RecipesService', () => {
     let created = false;
     const service = await createService({
       recipe: {
-        findUnique: async () => recipe(),
+        findFirst: async () => recipe(),
         findMany: async () => [],
         create: async () => recipe(),
         update: async () => recipe(),
@@ -223,12 +229,13 @@ describe('RecipesService', () => {
         update: async () => ({}),
         delete: async () => ({}),
       },
-      ingredient: { findUnique: async () => null },
+      ingredient: { findFirst: async () => null },
+      processingType: unusedProcessing,
     });
 
     await assert.rejects(
       () =>
-        service.addIngredient(10, {
+        service.addIngredient(1, 10, {
           ingredientId: 404,
           grossWeightG: 40,
           processingTypeId: 4,
@@ -255,7 +262,7 @@ describe('RecipesService', () => {
     let copiedRows: unknown;
     const prisma: PrismaMock = {
       recipe: {
-        findUnique: async (args) => {
+        findFirst: async (args) => {
           const id = (args as { where: { id: number } }).where.id;
           return id === 22 ? created : source;
         },
@@ -283,7 +290,7 @@ describe('RecipesService', () => {
     prisma.$transaction = async (fn) => fn(prisma);
 
     const service = await createService(prisma);
-    const copy = await service.duplicate(10, {});
+    const copy = await service.duplicate(1, 10, {});
 
     assert.equal((copy as { id: number }).id, 22);
     assert.deepEqual(copiedRows, {

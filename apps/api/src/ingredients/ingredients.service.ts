@@ -19,8 +19,8 @@ import {
 export class IngredientsService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  async findAll(query: ListQueryDto = {}) {
-    const where = nameContains(query.q);
+  async findAll(kitchenId: number, query: ListQueryDto = {}) {
+    const where = { kitchenId, ...nameContains(query.q) };
     const orderBy = { name: 'asc' as const };
 
     if (!wantsPage(query)) {
@@ -45,9 +45,9 @@ export class IngredientsService {
     return pageResult(items, total, query);
   }
 
-  async findOne(id: number) {
-    const ingredient = await this.prismaService.ingredient.findUnique({
-      where: { id },
+  async findOne(kitchenId: number, id: number) {
+    const ingredient = await this.prismaService.ingredient.findFirst({
+      where: { id, kitchenId },
       include: { unit: true, supplier: true },
     });
     if (!ingredient) {
@@ -56,11 +56,12 @@ export class IngredientsService {
     return ingredient;
   }
 
-  async create(dto: CreateIngredientDto) {
-    await this.ensureUnit(dto.unitId);
-    await this.ensureSupplier(dto.supplierId);
+  async create(kitchenId: number, dto: CreateIngredientDto) {
+    await this.ensureUnit(kitchenId, dto.unitId);
+    await this.ensureSupplier(kitchenId, dto.supplierId);
     return this.prismaService.ingredient.create({
       data: {
+        kitchenId,
         name: dto.name,
         unitId: dto.unitId,
         gramsPerUnit: dto.gramsPerUnit,
@@ -76,13 +77,13 @@ export class IngredientsService {
     });
   }
 
-  async update(id: number, dto: UpdateIngredientDto) {
-    await this.findOne(id);
+  async update(kitchenId: number, id: number, dto: UpdateIngredientDto) {
+    await this.findOne(kitchenId, id);
     if (dto.unitId !== undefined) {
-      await this.ensureUnit(dto.unitId);
+      await this.ensureUnit(kitchenId, dto.unitId);
     }
     if (dto.supplierId !== undefined) {
-      await this.ensureSupplier(dto.supplierId);
+      await this.ensureSupplier(kitchenId, dto.supplierId);
     }
     return this.prismaService.ingredient.update({
       where: { id },
@@ -102,25 +103,27 @@ export class IngredientsService {
     });
   }
 
-  private async ensureUnit(unitId: number) {
-    const unit = await this.prismaService.unit.findUnique({ where: { id: unitId } });
+  private async ensureUnit(kitchenId: number, unitId: number) {
+    const unit = await this.prismaService.unit.findFirst({ where: { id: unitId, kitchenId } });
     if (!unit) {
       throw new BadRequestException('Такой единицы измерения нет');
     }
   }
 
-  private async ensureSupplier(supplierId?: number | null) {
+  private async ensureSupplier(kitchenId: number, supplierId?: number | null) {
     if (!supplierId) {
       return;
     }
-    const supplier = await this.prismaService.supplier.findUnique({ where: { id: supplierId } });
+    const supplier = await this.prismaService.supplier.findFirst({
+      where: { id: supplierId, kitchenId },
+    });
     if (!supplier) {
       throw new BadRequestException('Такого поставщика нет');
     }
   }
 
-  async delete(id: number) {
-    const ingredient = await this.findOne(id);
+  async delete(kitchenId: number, id: number) {
+    const ingredient = await this.findOne(kitchenId, id);
     const usages = await this.prismaService.recipeIngredient.findMany({
       where: { ingredientId: id },
       select: { recipe: { select: { name: true } } },

@@ -12,6 +12,12 @@ async function main() {
     throw new Error('DATABASE_URL is not set');
   }
 
+  await prisma.$executeRaw`
+    INSERT INTO kitchens (id, name, "createdAt")
+    VALUES (1, 'Меню', NOW())
+    ON CONFLICT (id) DO NOTHING
+  `;
+
   console.log('🌱 Running seed.sql...');
   const psqlUrl = url.replace(/\?.*$/, '');
   execSync(`psql "${psqlUrl}" -f "${seedFile}"`, { stdio: 'inherit' });

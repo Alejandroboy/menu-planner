@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
 import { UpdateSettingsDto } from '@/settings/dto/update-settings.dto';
+import { KitchensService } from '@/kitchens/kitchens.service';
 
 const DEFAULTS = {
-  id: 1,
   name: 'Меню',
   weekStartsOn: 1,
   catalogPublic: false,
@@ -16,20 +16,28 @@ const DEFAULTS = {
 
 @Injectable()
 export class SettingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly kitchens: KitchensService,
+  ) {}
 
-  async get() {
-    const current = await this.prisma.kitchenSettings.findUnique({ where: { id: 1 } });
+  async defaultKitchenId() {
+    return this.kitchens.defaultKitchenId();
+  }
+
+  async get(kitchenId?: number) {
+    const id = kitchenId ?? (await this.defaultKitchenId());
+    const current = await this.prisma.kitchenSettings.findUnique({ where: { kitchenId: id } });
     if (current) {
       return current;
     }
-    return this.prisma.kitchenSettings.create({ data: DEFAULTS });
+    return this.prisma.kitchenSettings.create({ data: { kitchenId: id, ...DEFAULTS } });
   }
 
-  async update(dto: UpdateSettingsDto) {
-    await this.get();
+  async update(kitchenId: number, dto: UpdateSettingsDto) {
+    await this.get(kitchenId);
     return this.prisma.kitchenSettings.update({
-      where: { id: 1 },
+      where: { kitchenId },
       data: dto,
     });
   }

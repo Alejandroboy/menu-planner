@@ -46,10 +46,11 @@ type ShoppingPlan = {
 export class ShoppingService {
   constructor(private readonly prismaService: PrismaService) {}
 
-  async getShoppingList(menuPlanId: number) {
-    const plan = await this.prismaService.menuPlan.findUnique({
+  async getShoppingList(kitchenId: number, menuPlanId: number) {
+    const plan = await this.prismaService.menuPlan.findFirst({
       where: {
         id: menuPlanId,
+        kitchenId,
       },
       include: shoppingPlanInclude,
     });
@@ -60,7 +61,10 @@ export class ShoppingService {
     return this.toShoppingList(this.toShoppingItems([plan]));
   }
 
-  async getCombinedShoppingList(query: { planIds?: string; from?: string; to?: string }) {
+  async getCombinedShoppingList(
+    kitchenId: number,
+    query: { planIds?: string; from?: string; to?: string },
+  ) {
     const planIds = parsePlanIds(query.planIds);
     const hasRange = Boolean(query.from || query.to);
 
@@ -78,11 +82,12 @@ export class ShoppingService {
 
     const plans = planIds.length
       ? await this.prismaService.menuPlan.findMany({
-          where: { id: { in: planIds } },
+          where: { kitchenId, id: { in: planIds } },
           include: shoppingPlanInclude,
         })
       : await this.prismaService.menuPlan.findMany({
           where: {
+            kitchenId,
             archived: false,
             date: {
               gte: new Date(`${query.from}T00:00:00.000Z`),

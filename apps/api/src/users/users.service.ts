@@ -14,8 +14,9 @@ import { UpdateUserDto } from '@/users/dto/update-user.dto';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll() {
+  findAll(kitchenId: number) {
     return this.prisma.user.findMany({
+      where: { kitchenId },
       orderBy: { username: 'asc' },
       select: {
         id: true,
@@ -27,11 +28,12 @@ export class UsersService {
     });
   }
 
-  async create(dto: CreateUserDto) {
+  async create(kitchenId: number, dto: CreateUserDto) {
     const username = normalizeUsername(dto.username);
     try {
       return await this.prisma.user.create({
         data: {
+          kitchenId,
           username,
           passwordHash: await hashPassword(dto.password),
           role: dto.role,
@@ -52,8 +54,8 @@ export class UsersService {
     }
   }
 
-  async update(id: number, dto: UpdateUserDto, actorId: number) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
+  async update(kitchenId: number, id: number, dto: UpdateUserDto, actorId: number) {
+    const user = await this.prisma.user.findFirst({ where: { id, kitchenId } });
     if (!user) {
       throw new NotFoundException('Пользователь не найден');
     }
@@ -63,7 +65,7 @@ export class UsersService {
     }
 
     if (user.role === 'ADMIN' && ((dto.role && dto.role !== 'ADMIN') || dto.disabled)) {
-      await this.assertAnotherAdmin(id);
+      await this.assertAnotherAdmin(kitchenId, id);
     }
 
     const updated = await this.prisma.user.update({
@@ -89,8 +91,8 @@ export class UsersService {
     return updated;
   }
 
-  async revokeSessions(id: number) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
+  async revokeSessions(kitchenId: number, id: number) {
+    const user = await this.prisma.user.findFirst({ where: { id, kitchenId } });
     if (!user) {
       throw new NotFoundException('Пользователь не найден');
     }
@@ -98,9 +100,9 @@ export class UsersService {
     return { ok: true };
   }
 
-  private async assertAnotherAdmin(exceptId: number) {
+  private async assertAnotherAdmin(kitchenId: number, exceptId: number) {
     const admins = await this.prisma.user.count({
-      where: { role: UserRole.ADMIN, disabled: false, id: { not: exceptId } },
+      where: { kitchenId, role: UserRole.ADMIN, disabled: false, id: { not: exceptId } },
     });
     if (admins === 0) {
       throw new BadRequestException('В кухне должен остаться хотя бы один админ');

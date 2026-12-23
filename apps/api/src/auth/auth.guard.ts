@@ -27,6 +27,9 @@ export class SessionAuthGuard implements CanActivate {
     }
 
     if (this.isPublic(method, path, request.path)) {
+      if (path === '/settings') {
+        await this.attachKitchen(request);
+      }
       return true;
     }
 
@@ -35,6 +38,7 @@ export class SessionAuthGuard implements CanActivate {
       this.isCatalogRead(path) &&
       (await this.settingsService.isCatalogPublic())
     ) {
+      await this.attachKitchen(request);
       return true;
     }
 
@@ -45,6 +49,7 @@ export class SessionAuthGuard implements CanActivate {
 
     request.user = session.user;
     request.sessionId = session.id;
+    request.kitchenId = session.user.kitchenId;
 
     if (this.isAdminPath(method, path) && !isAdmin(session.user.role)) {
       throw new ForbiddenException('Это действие доступно только админу');
@@ -55,6 +60,17 @@ export class SessionAuthGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  private async attachKitchen(request: AuthenticatedRequest) {
+    const session = await this.authService.getSession(request);
+    if (session) {
+      request.user = session.user;
+      request.sessionId = session.id;
+      request.kitchenId = session.user.kitchenId;
+      return;
+    }
+    request.kitchenId = await this.settingsService.defaultKitchenId();
   }
 
   private routePath(path: string) {

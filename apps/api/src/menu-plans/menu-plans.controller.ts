@@ -9,6 +9,7 @@ import { UpdateMenuPlanItemDto } from '@/menu-plans/dto/update-menu-plan-item.dt
 import { DuplicateMenuPlanDto } from '@/menu-plans/dto/duplicate-menu-plan.dto';
 import { ScaleMenuPlanServingsDto } from '@/menu-plans/dto/scale-menu-plan-servings.dto';
 import { ArchiveBeforeDto } from '@/menu-plans/dto/archive-before.dto';
+import { CurrentKitchen } from '@/auth/current-kitchen';
 
 @ApiTags('menu-plans')
 @Controller('menu-plans')
@@ -16,64 +17,82 @@ export class MenuPlansController {
   constructor(private readonly menuPlansService: MenuPlansService) {}
 
   @Get()
-  findAll(@Query() query: ListQueryDto) {
-    return this.menuPlansService.findAll(query);
+  findAll(@CurrentKitchen() kitchenId: number, @Query() query: ListQueryDto) {
+    return this.menuPlansService.findAll(kitchenId, query);
   }
 
   @Post('archive-before')
-  archiveBefore(@Body() dto: ArchiveBeforeDto) {
-    return this.menuPlansService.archiveBefore(dto.date);
+  archiveBefore(@CurrentKitchen() kitchenId: number, @Body() dto: ArchiveBeforeDto) {
+    return this.menuPlansService.archiveBefore(kitchenId, dto.date);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.menuPlansService.findOne(id);
+  findOne(@CurrentKitchen() kitchenId: number, @Param('id', ParseIntPipe) id: number) {
+    return this.menuPlansService.findOne(kitchenId, id);
   }
 
   @Post()
-  create(@Body() dto: CreateMenuPlanDto) {
-    return this.menuPlansService.create(dto);
+  create(@CurrentKitchen() kitchenId: number, @Body() dto: CreateMenuPlanDto) {
+    return this.menuPlansService.create(kitchenId, dto);
   }
 
   @Post(':id/duplicate')
-  duplicate(@Param('id', ParseIntPipe) id: number, @Body() dto: DuplicateMenuPlanDto) {
-    return this.menuPlansService.duplicate(id, dto);
+  duplicate(
+    @CurrentKitchen() kitchenId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: DuplicateMenuPlanDto,
+  ) {
+    return this.menuPlansService.duplicate(kitchenId, id, dto);
   }
 
   @Patch(':id/servings')
-  scaleServings(@Param('id', ParseIntPipe) id: number, @Body() dto: ScaleMenuPlanServingsDto) {
-    return this.menuPlansService.scaleServings(id, dto);
+  scaleServings(
+    @CurrentKitchen() kitchenId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ScaleMenuPlanServingsDto,
+  ) {
+    return this.menuPlansService.scaleServings(kitchenId, id, dto);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateMenuPlanDto) {
-    return this.menuPlansService.update(id, dto);
+  update(
+    @CurrentKitchen() kitchenId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateMenuPlanDto,
+  ) {
+    return this.menuPlansService.update(kitchenId, id, dto);
   }
 
   @Delete(':id')
-  delete(@Param('id', ParseIntPipe) id: number) {
-    return this.menuPlansService.delete(id);
+  delete(@CurrentKitchen() kitchenId: number, @Param('id', ParseIntPipe) id: number) {
+    return this.menuPlansService.delete(kitchenId, id);
   }
 
   @Post(':id/item')
-  addItem(@Param('id', ParseIntPipe) id: number, @Body() dto: AddMenuPlanItemDto) {
-    return this.menuPlansService.addMenuItem(id, dto);
+  addItem(
+    @CurrentKitchen() kitchenId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AddMenuPlanItemDto,
+  ) {
+    return this.menuPlansService.addMenuItem(kitchenId, id, dto);
   }
 
   @Patch(':id/item/:itemId')
   updateItem(
+    @CurrentKitchen() kitchenId: number,
     @Param('id', ParseIntPipe) id: number,
     @Param('itemId', ParseIntPipe) itemId: number,
     @Body() dto: UpdateMenuPlanItemDto,
   ) {
-    return this.menuPlansService.updateMenuItem(id, itemId, dto);
+    return this.menuPlansService.updateMenuItem(kitchenId, id, itemId, dto);
   }
 
   @Delete(':id/item/:itemId')
   deleteItem(
+    @CurrentKitchen() kitchenId: number,
     @Param('id', ParseIntPipe) id: number,
     @Param('itemId', ParseIntPipe) itemId: number,
   ) {
-    return this.menuPlansService.deleteMenuItem(id, itemId);
+    return this.menuPlansService.deleteMenuItem(kitchenId, id, itemId);
   }
 }

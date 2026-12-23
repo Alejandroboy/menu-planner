@@ -19,13 +19,25 @@ function context(method: string, path: string) {
 describe('SessionAuthGuard', () => {
   const anonymous = { getSession: async () => null } as unknown as AuthService;
   const cook = {
-    getSession: async () => ({ id: 's1', user: { id: 2, username: 'cook', role: 'COOK' } }),
+    getSession: async () => ({
+      id: 's1',
+      user: { id: 2, username: 'cook', role: 'COOK', kitchenId: 1 },
+    }),
   } as unknown as AuthService;
   const guest = {
-    getSession: async () => ({ id: 's2', user: { id: 3, username: 'guest', role: 'GUEST' } }),
+    getSession: async () => ({
+      id: 's2',
+      user: { id: 3, username: 'guest', role: 'GUEST', kitchenId: 1 },
+    }),
   } as unknown as AuthService;
-  const closed = { isCatalogPublic: async () => false } as unknown as SettingsService;
-  const open = { isCatalogPublic: async () => true } as unknown as SettingsService;
+  const closed = {
+    isCatalogPublic: async () => false,
+    defaultKitchenId: async () => 1,
+  } as unknown as SettingsService;
+  const open = {
+    isCatalogPublic: async () => true,
+    defaultKitchenId: async () => 1,
+  } as unknown as SettingsService;
 
   it('allows login and session checks without a cookie', async () => {
     const guard = new SessionAuthGuard(anonymous, closed);

@@ -17,18 +17,18 @@ describe('IngredientsService', () => {
   it('throws when the ingredient does not exist', async () => {
     const service = await createService({
       ingredient: {
-        findUnique: async () => null,
+        findFirst: async () => null,
       },
     });
 
-    await assert.rejects(() => service.findOne(3), NotFoundException);
+    await assert.rejects(() => service.findOne(1, 3), NotFoundException);
   });
 
   it('blocks deleting an ingredient used in a recipe', async () => {
     let deleted = false;
     const service = await createService({
       ingredient: {
-        findUnique: async () => ({ id: 3, name: 'Капуста' }),
+        findFirst: async () => ({ id: 3, name: 'Капуста' }),
         delete: async () => {
           deleted = true;
         },
@@ -39,7 +39,7 @@ describe('IngredientsService', () => {
     });
 
     await assert.rejects(
-      () => service.delete(3),
+      () => service.delete(1, 3),
       (error: unknown) => {
         assert.equal(error instanceof ConflictException, true);
         assert.match((error as ConflictException).message, /Капуста/);
@@ -54,7 +54,7 @@ describe('IngredientsService', () => {
     let deletedId: number | undefined;
     const service = await createService({
       ingredient: {
-        findUnique: async () => ({ id: 3, name: 'Капуста' }),
+        findFirst: async () => ({ id: 3, name: 'Капуста' }),
         delete: async (args: { where: { id: number } }) => {
           deletedId = args.where.id;
           return { id: 3 };
@@ -65,7 +65,7 @@ describe('IngredientsService', () => {
       },
     });
 
-    await service.delete(3);
+    await service.delete(1, 3);
     assert.equal(deletedId, 3);
   });
 });
