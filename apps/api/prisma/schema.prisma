@@ -180,6 +180,7 @@ model User {
   passwordHash String       @db.VarChar(255)
   role         UserRole
   disabled     Boolean      @default(false)
+  platformAdmin Boolean     @default(false)
   createdAt    DateTime     @default(now())
   sessions     Session[]
   auditEvents  AuditEvent[]

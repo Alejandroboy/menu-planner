@@ -51,6 +51,10 @@ export class SessionAuthGuard implements CanActivate {
     request.sessionId = session.id;
     request.kitchenId = session.user.kitchenId;
 
+    if (this.isPlatformPath(path) && !session.user.platformAdmin) {
+      throw new ForbiddenException('Это действие доступно только суперадмину');
+    }
+
     if (this.isAdminPath(method, path) && !isAdmin(session.user.role)) {
       throw new ForbiddenException('Это действие доступно только админу');
     }
@@ -114,6 +118,10 @@ export class SessionAuthGuard implements CanActivate {
       path === '/shopping' ||
       path.startsWith('/shopping/')
     );
+  }
+
+  private isPlatformPath(path: string) {
+    return path === '/platform' || path.startsWith('/platform/');
   }
 
   private isAdminPath(method: string, path: string) {

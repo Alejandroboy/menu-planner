@@ -618,4 +618,73 @@ describe('API integration', () => {
     await prisma.kitchen.delete({ where: { id: kitchenId } });
     await prisma.$disconnect();
   });
+
+  it('lets the platform admin issue codes, list kitchens and reset a password', async () => {
+    const kitchens = await agent.get('/api/platform/kitchens');
+    assert.equal(kitchens.status, 200);
+    assert.equal(
+      kitchens.body.some((item: { id: number }) => item.id === 1),
+      true,
+    );
+
+    const created = await agent.post('/api/platform/promos').send({
+      code: `${stamp}-family`,
+      maxUses: 1,
+      note: 'друзья',
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.code, `${stamp}-FAMILY`.toUpperCase());
+
+    const listed = await agent.get('/api/platform/promos');
+    assert.equal(
+      listed.body.some((item: { code: string }) => item.code === created.body.code),
+      true,
+    );
+
+    const prisma = new PrismaClient();
+    const guest = await prisma.user.findFirst({
+      where: { username: `${stamp}-guest` },
+    });
+    assert.equal(Boolean(guest), true);
+
+    const cookAgent = request.agent(app.getHttpServer());
+    const cookLogin = await cookAgent.post('/api/auth/login').send({
+      email: `${stamp}-cook@users.local`,
+      password: 'cook-pass',
+    });
+    assert.equal(cookLogin.status, 201);
+    const blocked = await cookAgent.get('/api/platform/kitchens');
+    assert.equal(blocked.status, 403);
+
+    const reset = await agent.post(`/api/platform/users/${guest?.id}/password`).send({
+      password: 'guest-pass-2',
+    });
+    assert.equal(reset.status, 201);
+
+    const oldLogin = await request(app.getHttpServer()).post('/api/auth/login').send({
+      email: `${stamp}-guest@users.local`,
+      password: 'guest-pass',
+    });
+    assert.equal(oldLogin.status, 401);
+
+    const newLogin = await request(app.getHttpServer()).post('/api/auth/login').send({
+      email: `${stamp}-guest@users.local`,
+      password: 'guest-pass-2',
+    });
+    assert.equal(newLogin.status, 201);
+
+    const revoked = await agent.patch(`/api/platform/promos/${created.body.id}`);
+    assert.equal(revoked.status, 200);
+    assert.equal(revoked.body.disabled, true);
+
+    const denied = await request(app.getHttpServer()).post('/api/auth/register').send({
+      email: `${stamp}-late@users.local`,
+      password: 'register-pass',
+      promoCode: created.body.code,
+    });
+    assert.equal(denied.status, 400);
+
+    await prisma.promoCode.delete({ where: { id: created.body.id } });
+    await prisma.$disconnect();
+  });
 });

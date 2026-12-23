@@ -7,6 +7,7 @@ export type SessionUser = {
   email: string;
   role: UserRole;
   kitchenId: number;
+  platformAdmin: boolean;
 };
 
 export type AuthenticatedRequest = Request & {

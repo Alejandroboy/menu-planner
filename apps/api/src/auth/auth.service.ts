@@ -190,6 +190,7 @@ export class AuthService implements OnModuleInit {
     email: string;
     role: SessionUser['role'];
     kitchenId: number;
+    platformAdmin: boolean;
   }) {
     const token = createSessionToken();
     await this.prisma.session.create({
@@ -246,6 +247,8 @@ export class AuthService implements OnModuleInit {
     await this.backfillEmails();
     await this.assignFounderEmail();
 
+    await this.ensurePlatformAdmin();
+
     const existing = await this.prisma.user.count();
     if (existing > 0) {
       return;
@@ -265,9 +268,21 @@ export class AuthService implements OnModuleInit {
         email,
         passwordHash: await hashPassword(password),
         role: 'ADMIN',
+        platformAdmin: true,
       },
     });
     this.logger.log(`Created bootstrap admin "${username}"`);
+  }
+
+  private async ensurePlatformAdmin() {
+    const username = normalizeUsername(this.config.get<string>('AUTH_USERNAME') || 'admin');
+    const founder = await this.prisma.user.findUnique({ where: { username } });
+    if (founder && !founder.platformAdmin) {
+      await this.prisma.user.update({
+        where: { id: founder.id },
+        data: { platformAdmin: true },
+      });
+    }
   }
 
   private async backfillEmails() {
@@ -316,6 +331,7 @@ export class AuthService implements OnModuleInit {
     email: string;
     role: SessionUser['role'];
     kitchenId: number;
+    platformAdmin: boolean;
   }): SessionUser {
     return {
       id: user.id,
@@ -323,6 +339,7 @@ export class AuthService implements OnModuleInit {
       email: user.email,
       role: user.role,
       kitchenId: user.kitchenId,
+      platformAdmin: user.platformAdmin,
     };
   }
 }

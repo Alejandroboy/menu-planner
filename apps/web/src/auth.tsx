@@ -9,6 +9,7 @@ export type SessionUser = {
   username: string;
   email: string;
   role: UserRole;
+  platformAdmin?: boolean;
 };
 
 type SessionResponse = {
@@ -21,6 +22,7 @@ type AuthContextValue = {
   user: SessionUser | null;
   canWrite: boolean;
   isAdmin: boolean;
+  isPlatformAdmin: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -72,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     canWrite: user?.role === 'ADMIN' || user?.role === 'COOK',
     isAdmin: user?.role === 'ADMIN',
+    isPlatformAdmin: Boolean(user?.platformAdmin),
     isLoading: session.isLoading,
     login: async (email: string, password: string) => {
       await loginMutation.mutateAsync({ email, password });

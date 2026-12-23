@@ -21,13 +21,13 @@ describe('SessionAuthGuard', () => {
   const cook = {
     getSession: async () => ({
       id: 's1',
-      user: { id: 2, username: 'cook', role: 'COOK', kitchenId: 1 },
+      user: { id: 2, username: 'cook', role: 'COOK', kitchenId: 1, platformAdmin: false },
     }),
   } as unknown as AuthService;
   const guest = {
     getSession: async () => ({
       id: 's2',
-      user: { id: 3, username: 'guest', role: 'GUEST', kitchenId: 1 },
+      user: { id: 3, username: 'guest', role: 'GUEST', kitchenId: 1, platformAdmin: false },
     }),
   } as unknown as AuthService;
   const closed = {
@@ -73,6 +73,10 @@ describe('SessionAuthGuard', () => {
     );
     await assert.rejects(
       () => cookGuard.canActivate(context('GET', '/api/users')),
+      ForbiddenException,
+    );
+    await assert.rejects(
+      () => cookGuard.canActivate(context('GET', '/api/platform/kitchens')),
       ForbiddenException,
     );
   });

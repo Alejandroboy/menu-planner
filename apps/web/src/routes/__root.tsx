@@ -19,7 +19,7 @@ const navItems = [
 ] as const;
 
 function RootComponent() {
-  const { authenticated, isAdmin, isLoading, logout, user } = useAuth();
+  const { authenticated, isAdmin, isPlatformAdmin, isLoading, logout, user } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const settingsQuery = useSettings();
@@ -121,6 +121,17 @@ function RootComponent() {
                         Обновления
                       </Link>
                     </>
+                  ) : null}
+                  {isPlatformAdmin ? (
+                    <Link
+                      to="/platform"
+                      className={cn(
+                        'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
+                        '[&.active]:bg-forest-600 [&.active]:text-cream',
+                      )}
+                    >
+                      Площадка
+                    </Link>
                   ) : null}
                 </nav>
               ) : null}
