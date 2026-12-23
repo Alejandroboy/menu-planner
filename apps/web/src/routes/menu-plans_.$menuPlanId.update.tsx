@@ -32,6 +32,7 @@ function MenuPlanUpdatePage() {
           type={MutationType.UPDATE}
           name={data.name}
           date={data.date}
+          defaultServings={data.defaultServings ?? 1}
           menuPlanId={Number(menuPlanId)}
         />
       </Card>

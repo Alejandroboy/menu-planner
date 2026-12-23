@@ -3,7 +3,9 @@ import { Outlet, createRootRoute, Link, useNavigate, useRouterState } from '@tan
 import { cn } from '@/lib/cn';
 import { roleLabel, useAuth } from '@/auth';
 import { Button, StatusMessage, buttonClass } from '@/components/ui';
+import { MoreNav } from '@/components/more-nav';
 import { DEFAULT_SETTINGS, useSettings } from '@/api/use-settings.hook';
+import { accountLabel } from '@/lib/account-label';
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -15,7 +17,6 @@ const navItems = [
   { to: '/shopping', label: 'Закупка' },
   { to: '/recipes', label: 'Рецепты' },
   { to: '/ingredients', label: 'Ингредиенты' },
-  { to: '/quality', label: 'Проверка' },
 ] as const;
 
 function RootComponent() {
@@ -29,6 +30,18 @@ function RootComponent() {
   const onInvite = pathname.startsWith('/invite/');
   const publicCatalog = Boolean(settings.catalogPublic);
   const allowAnonymous = onLogin || onRegister || onInvite || publicCatalog;
+  const moreItems = [
+    { to: '/quality', label: 'Проверка' },
+    ...(isAdmin
+      ? [
+          { to: '/users', label: 'Люди' },
+          { to: '/journal', label: 'Журнал' },
+          { to: '/catalog', label: 'Справочники' },
+          { to: '/settings', label: 'Настройки' },
+          { to: '/updates', label: 'Обновления' },
+        ]
+      : []),
+  ];
 
   React.useEffect(() => {
     if (!isLoading && !settingsQuery.isLoading && !authenticated && !allowAnonymous) {
@@ -60,7 +73,7 @@ function RootComponent() {
             </Link>
             <div className="flex flex-wrap items-center gap-2">
               {authenticated ? (
-                <nav className="flex flex-wrap gap-1">
+                <nav className="flex flex-wrap items-center gap-1">
                   {navItems.map((item) => (
                     <Link
                       key={item.to}
@@ -73,55 +86,7 @@ function RootComponent() {
                       {item.label}
                     </Link>
                   ))}
-                  {isAdmin ? (
-                    <>
-                      <Link
-                        to="/users"
-                        className={cn(
-                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
-                          '[&.active]:bg-forest-600 [&.active]:text-cream',
-                        )}
-                      >
-                        Люди
-                      </Link>
-                      <Link
-                        to="/journal"
-                        className={cn(
-                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
-                          '[&.active]:bg-forest-600 [&.active]:text-cream',
-                        )}
-                      >
-                        Журнал
-                      </Link>
-                      <Link
-                        to="/catalog"
-                        className={cn(
-                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
-                          '[&.active]:bg-forest-600 [&.active]:text-cream',
-                        )}
-                      >
-                        Справочники
-                      </Link>
-                      <Link
-                        to="/settings"
-                        className={cn(
-                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
-                          '[&.active]:bg-forest-600 [&.active]:text-cream',
-                        )}
-                      >
-                        Настройки
-                      </Link>
-                      <Link
-                        to="/updates"
-                        className={cn(
-                          'rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-forest-50 hover:text-forest-700',
-                          '[&.active]:bg-forest-600 [&.active]:text-cream',
-                        )}
-                      >
-                        Обновления
-                      </Link>
-                    </>
-                  ) : null}
+                  <MoreNav items={moreItems} />
                   {isPlatformAdmin ? (
                     <Link
                       to="/platform"
@@ -138,7 +103,7 @@ function RootComponent() {
               {authenticated ? (
                 <>
                   <Link to="/account" className={buttonClass({ variant: 'secondary' })}>
-                    {user ? `${user.username} · ${roleLabel(user.role)}` : 'Аккаунт'}
+                    {user ? `${accountLabel(user)} · ${roleLabel(user.role)}` : 'Аккаунт'}
                   </Link>
                   <Button variant="secondary" onClick={() => logout()}>
                     Выйти

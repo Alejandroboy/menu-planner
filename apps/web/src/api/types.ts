@@ -2,6 +2,7 @@ export interface MenuPlan {
   id: number;
   name: string;
   date: string;
+  defaultServings?: number;
   archived?: boolean;
   items: MenuPlanItem[];
 }

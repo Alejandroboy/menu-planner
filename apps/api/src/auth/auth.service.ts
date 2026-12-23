@@ -62,6 +62,7 @@ export class AuthService implements OnModuleInit {
     const email = normalizeEmail(dto.email);
     const username = await this.allocateUsername(dto.username, email);
     const kitchenName = dto.kitchenName?.trim() || 'Моя кухня';
+    const displayName = dto.displayName?.trim() || null;
     const passwordHash = await hashPassword(dto.password);
 
     try {
@@ -76,6 +77,7 @@ export class AuthService implements OnModuleInit {
               kitchenId: kitchen.id,
               username,
               email,
+              displayName,
               passwordHash,
               role: 'ADMIN',
             },
@@ -188,6 +190,7 @@ export class AuthService implements OnModuleInit {
     id: number;
     username: string;
     email: string;
+    displayName?: string | null;
     role: SessionUser['role'];
     kitchenId: number;
     platformAdmin: boolean;
@@ -329,6 +332,7 @@ export class AuthService implements OnModuleInit {
     id: number;
     username: string;
     email: string;
+    displayName?: string | null;
     role: SessionUser['role'];
     kitchenId: number;
     platformAdmin: boolean;
@@ -337,6 +341,7 @@ export class AuthService implements OnModuleInit {
       id: user.id,
       username: user.username,
       email: user.email,
+      displayName: user.displayName?.trim() || null,
       role: user.role,
       kitchenId: user.kitchenId,
       platformAdmin: user.platformAdmin,

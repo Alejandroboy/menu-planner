@@ -85,7 +85,12 @@ export class MenuPlansService {
 
   create(kitchenId: number, dto: CreateMenuPlanDto) {
     return this.prismaService.menuPlan.create({
-      data: { ...dto, kitchenId },
+      data: {
+        kitchenId,
+        name: dto.name,
+        date: dto.date,
+        defaultServings: dto.defaultServings ?? 1,
+      },
     });
   }
 
@@ -125,6 +130,7 @@ export class MenuPlansService {
           kitchenId,
           name: dto.name?.trim() || source.name,
           date: dto.date,
+          defaultServings: scaleServings(source.defaultServings, factor),
         },
       });
 
@@ -148,16 +154,18 @@ export class MenuPlansService {
   async scaleServings(kitchenId: number, id: number, dto: ScaleMenuPlanServingsDto) {
     const plan = await this.findOne(kitchenId, id);
 
-    if (plan.items.length > 0) {
-      await this.prismaService.$transaction(
-        plan.items.map((item) =>
-          this.prismaService.menuPlanItem.update({
-            where: { id: item.id },
-            data: { servings: scaleServings(item.servings, dto.factor) },
-          }),
-        ),
-      );
-    }
+    await this.prismaService.$transaction([
+      this.prismaService.menuPlan.update({
+        where: { id },
+        data: { defaultServings: scaleServings(plan.defaultServings, dto.factor) },
+      }),
+      ...plan.items.map((item) =>
+        this.prismaService.menuPlanItem.update({
+          where: { id: item.id },
+          data: { servings: scaleServings(item.servings, dto.factor) },
+        }),
+      ),
+    ]);
 
     return this.findOne(kitchenId, id);
   }

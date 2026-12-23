@@ -8,6 +8,7 @@ export type SessionUser = {
   id: number;
   username: string;
   email: string;
+  displayName?: string | null;
   role: UserRole;
   platformAdmin?: boolean;
 };

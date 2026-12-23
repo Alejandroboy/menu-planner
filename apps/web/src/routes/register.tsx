@@ -17,6 +17,7 @@ function RegisterPage() {
   const [password, setPassword] = useState('');
   const [promoCode, setPromoCode] = useState('');
   const [kitchenName, setKitchenName] = useState('');
+  const [displayName, setDisplayName] = useState('');
 
   useEffect(() => {
     if (authenticated) {
@@ -32,6 +33,7 @@ function RegisterPage() {
           password,
           promoCode,
           kitchenName: kitchenName.trim() || undefined,
+          displayName: displayName.trim() || undefined,
         })
         .then((response) => response.data),
     onSuccess: async (data) => {
@@ -54,6 +56,14 @@ function RegisterPage() {
       />
       <Card className="max-w-md">
         <form onSubmit={handleSubmit}>
+          <Field label="Ваше имя" hint="Так вас будет видно в шапке. Можно оставить пустым.">
+            <input
+              className="field"
+              autoComplete="name"
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+            />
+          </Field>
           <Field label="Почта">
             <input
               className="field"

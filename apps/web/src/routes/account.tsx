@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { roleLabel, useAuth } from '@/auth';
+import { accountLabel } from '@/lib/account-label';
 import { Button, Card, Field, InlineError, Page, PageHeader } from '@/components/ui';
 
 export const Route = createFileRoute('/account')({
@@ -38,7 +39,7 @@ function AccountPage() {
     <Page>
       <PageHeader
         eyebrow="Аккаунт"
-        title={user?.username ?? 'Профиль'}
+        title={user ? accountLabel(user) : 'Профиль'}
         description={user ? `${user.email} · роль: ${roleLabel(user.role)}.` : undefined}
       />
       <Card className="max-w-md">

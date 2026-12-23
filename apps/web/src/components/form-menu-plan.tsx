@@ -9,22 +9,32 @@ export const FormMenuPlan = ({
   menuPlanId = 0,
   name = '',
   date = '',
+  defaultServings,
 }: {
   type: MutationType;
   menuPlanId?: number;
   name?: string;
   date?: string;
+  defaultServings?: number;
 }) => {
   const mutation = useCreateOrUpdateMenuPlan(type, menuPlanId);
   const [form, setForm] = useState({
     name: name,
     date: date ? toDateInputValue(date) : '',
+    defaultServings:
+      typeof defaultServings === 'number' && defaultServings > 0
+        ? String(defaultServings)
+        : type === MutationType.CREATE
+          ? ''
+          : '1',
   });
+  const servings = Number(form.defaultServings);
 
   function handleSubmit() {
     mutation.mutate({
       name: form.name,
       date: form.date,
+      defaultServings: servings,
     });
   }
   return (
@@ -45,6 +55,19 @@ export const FormMenuPlan = ({
           onChange={(e) => setForm({ ...form, date: e.target.value })}
         />
       </Field>
+      <Field
+        label="Порций"
+        hint="Сколько человек будет есть. Это число подставится в каждое новое блюдо."
+      >
+        <input
+          className="field"
+          type="number"
+          min={1}
+          step={1}
+          value={form.defaultServings}
+          onChange={(e) => setForm({ ...form, defaultServings: e.target.value })}
+        />
+      </Field>
       {mutation.isError ? (
         <p className="mt-3 text-sm text-clay-600">
           {(mutation.error as Error)?.message || 'Не удалось сохранить'}
@@ -53,7 +76,7 @@ export const FormMenuPlan = ({
       <Button
         onClick={handleSubmit}
         className="mt-6"
-        disabled={!form.name.trim() || !form.date || mutation.isPending}
+        disabled={!form.name.trim() || !form.date || servings < 1 || mutation.isPending}
       >
         {mutation.isPending ? 'Сохраняем…' : 'Сохранить'}
       </Button>

@@ -1,4 +1,13 @@
-import { IsDate, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import {
+  IsDate,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 export class CreateMenuPlanDto {
@@ -11,4 +20,11 @@ export class CreateMenuPlanDto {
   @Type(() => Date)
   @IsDate()
   date: Date;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  defaultServings?: number;
 }

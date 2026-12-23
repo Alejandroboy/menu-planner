@@ -8,13 +8,23 @@ export const useCreateOrUpdateMenuPlan = (type: MutationType, menuPlanId?: numbe
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ name, date: dateString }: { name: string; date: string }) => {
+    mutationFn: async ({
+      name,
+      date: dateString,
+      defaultServings,
+    }: {
+      name: string;
+      date: string;
+      defaultServings: number;
+    }) => {
       const date = new Date(dateString);
       if (type === 'create') {
-        return api.post('menu-plans', { name, date }).then((r) => r.data);
+        return api.post('menu-plans', { name, date, defaultServings }).then((r) => r.data);
       }
       if (type === 'update') {
-        return api.patch(`menu-plans/${menuPlanId}`, { name, date }).then((r) => r.data);
+        return api
+          .patch(`menu-plans/${menuPlanId}`, { name, date, defaultServings })
+          .then((r) => r.data);
       }
     },
 

@@ -126,11 +126,13 @@ describe('MenuPlansService', () => {
       id: 4,
       name: 'Понедельник',
       date: new Date('2026-12-21'),
+      defaultServings: 2,
       items: [
         { recipeId: 7, mealType: 'LUNCH', servings: 2 },
         { recipeId: 8, mealType: 'DINNER', servings: 1 },
       ],
     };
+    let createdPlan: { defaultServings?: number } | undefined;
     const service = await createService({
       menuPlan: {
         findFirst: async ({ where }: { where: { id: number } }) =>
@@ -139,10 +141,13 @@ describe('MenuPlansService', () => {
       $transaction: async (fn: (tx: unknown) => Promise<unknown>) =>
         fn({
           menuPlan: {
-            create: async ({ data }: { data: { name: string; date: Date } }) => ({
-              id: 9,
-              ...data,
-            }),
+            create: async ({ data }: { data: { name: string; date: Date; defaultServings: number } }) => {
+              createdPlan = data;
+              return {
+                id: 9,
+                ...data,
+              };
+            },
           },
           menuPlanItem: {
             createMany: async ({ data }: { data: unknown[] }) => {
@@ -159,6 +164,7 @@ describe('MenuPlansService', () => {
       servingsFactor: 2,
     });
 
+    assert.equal(createdPlan?.defaultServings, 4);
     assert.deepEqual(createdItems, [
       { menuPlanId: 9, recipeId: 7, mealType: 'LUNCH', servings: 4 },
       { menuPlanId: 9, recipeId: 8, mealType: 'DINNER', servings: 2 },

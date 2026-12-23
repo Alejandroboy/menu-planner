@@ -10,6 +10,7 @@ import { RequireAuth } from '@/components/require-auth';
 import { isRecipeComplete, recipeOptionLabel } from '@/lib/recipe-completeness';
 import { DEFAULT_SETTINGS, useSettings } from '@/api/use-settings.hook';
 import { mealLabels, mealOrder } from '@/lib/meal-labels';
+import { planItemServings } from '@/lib/plan-servings';
 
 type ItemSearch = {
   menuPlanItemId?: number;
@@ -80,7 +81,11 @@ function MenuPlanItemPage() {
     setForm((current) => ({
       ...current,
       recipeId,
-      servings: recipe?.defaultServings || 1,
+      servings: planItemServings({
+        planServings: plan?.defaultServings,
+        itemServings: plan?.items.map((item) => item.servings),
+        recipeServings: recipe?.defaultServings,
+      }),
     }));
   }
 
@@ -167,7 +172,7 @@ function MenuPlanItemPage() {
           </Field>
           <Field
             label="Количество порций"
-            hint="Подставляется из «Сервировка по умолчанию» рецепта; можно изменить."
+            hint="Подставляется из порций плана; можно изменить для этого блюда."
           >
             <input
               type="number"

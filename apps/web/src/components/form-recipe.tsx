@@ -58,7 +58,7 @@ export const FormRecipe = ({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Сервировка по умолчанию"
-          hint="Сколько порций подставлять при добавлении рецепта в план меню."
+          hint="Для карточки рецепта. В план сначала подставляются порции самого плана."
         >
           <input
             className="field"

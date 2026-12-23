@@ -13,7 +13,10 @@ function MenuPlansNewPage() {
     <RequireAuth>
     <Page>
       <BackLink to="/menu-plans">К планам</BackLink>
-      <PageHeader title="Новый план" description="Задайте название и дату, затем добавьте блюда." />
+      <PageHeader
+        title="Новый план"
+        description="Задайте название, дату и размер группы. Порции блюд возьмутся из плана, а не из рецепта."
+      />
       <Card className="max-w-2xl">
         <FormMenuPlan type={MutationType.CREATE} />
       </Card>

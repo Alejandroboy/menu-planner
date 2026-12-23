@@ -105,7 +105,7 @@ model Recipe {
   kitchen         Kitchen            @relation(fields: [kitchenId], references: [id])
   name            String             @db.VarChar(255)
   portionWeightG  Int? // weight of one portion in grams
-  defaultServings Int                @default(1)
+  defaultServings Int                @default(1) // recipe-card default; new plans use their own group size
   description     String?            @db.Text
   ingredients     RecipeIngredient[]
   menuItems       MenuPlanItem[]
@@ -129,13 +129,14 @@ model RecipeIngredient {
 }
 
 model MenuPlan {
-  id        Int            @id @default(autoincrement())
-  kitchenId Int
-  kitchen   Kitchen        @relation(fields: [kitchenId], references: [id])
-  name      String         @db.VarChar(255)
-  date      DateTime       @db.Date
-  archived  Boolean        @default(false)
-  items     MenuPlanItem[]
+  id              Int            @id @default(autoincrement())
+  kitchenId       Int
+  kitchen         Kitchen        @relation(fields: [kitchenId], references: [id])
+  name            String         @db.VarChar(255)
+  date            DateTime       @db.Date
+  defaultServings Int            @default(1)
+  archived        Boolean        @default(false)
+  items           MenuPlanItem[]
 
   @@index([kitchenId])
   @@map("menu_plans")
@@ -177,6 +178,7 @@ model User {
   kitchen      Kitchen      @relation(fields: [kitchenId], references: [id])
   username     String       @unique @db.VarChar(50)
   email        String       @unique @db.VarChar(255)
+  displayName  String?      @db.VarChar(80)
   passwordHash String       @db.VarChar(255)
   role         UserRole
   disabled     Boolean      @default(false)

@@ -184,8 +184,10 @@ describe('API integration', () => {
     const plan = await agent.post('/api/menu-plans').send({
       name: `${stamp}-план`,
       date: '2026-12-21',
+      defaultServings: 20,
     });
     assert.equal(plan.status, 201);
+    assert.equal(plan.body.defaultServings, 20);
     const planId = plan.body.id as number;
 
     const otherPlan = await agent.post('/api/menu-plans').send({
@@ -587,9 +589,11 @@ describe('API integration', () => {
       password: 'register-pass',
       promoCode: promo.code.toLowerCase(),
       kitchenName: `${stamp}-друзья`,
+      displayName: 'Маша',
     });
     assert.equal(created.status, 201);
     assert.equal(created.body.user.role, 'ADMIN');
+    assert.equal(created.body.user.displayName, 'Маша');
     assert.notEqual(created.body.user.kitchenId, 1);
 
     const recipes = await registered.get('/api/recipes');

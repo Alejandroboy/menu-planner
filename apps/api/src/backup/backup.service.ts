@@ -173,6 +173,7 @@ export class BackupService {
         const planId = await this.upsertOwned(tx, 'menuPlan', kitchenId, incomingId, {
           name: this.str(plan.name, 'menuPlan.name'),
           date: new Date(`${String(plan.date).slice(0, 10)}T00:00:00.000Z`),
+          defaultServings: this.optionalInt(plan.defaultServings) ?? 1,
           archived: Boolean(plan.archived),
         });
         await tx.menuPlanItem.deleteMany({ where: { menuPlanId: planId } });

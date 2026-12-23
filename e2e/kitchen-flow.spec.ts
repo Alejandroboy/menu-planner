@@ -40,11 +40,13 @@ test('creates a dish, plans it, shops for it and blocks in-use deletes', async (
   await page.goto('/menu-plans/new');
   await page.getByLabel('Название').fill(planName);
   await page.getByLabel('Дата').fill('2026-12-21');
+  await page.getByLabel('Порций').fill('7');
   await page.getByRole('button', { name: 'Сохранить' }).click();
   await expect(page.getByRole('heading', { name: planName })).toBeVisible();
 
   await page.getByRole('link', { name: 'Добавить блюдо' }).first().click();
   await page.getByRole('combobox', { name: 'Рецепт' }).selectOption({ label: recipeName });
+  await expect(page.getByLabel('Количество порций')).toHaveValue('7');
   await page.getByRole('combobox', { name: 'Тип питания' }).selectOption('LUNCH');
   await page.getByLabel('Количество порций').fill('2');
   await page.getByRole('button', { name: 'Добавить' }).click();

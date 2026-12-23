@@ -100,8 +100,12 @@ function MenuPlanPage() {
           }
         />
 
-        <div className="mb-6 grid gap-3 sm:grid-cols-2">
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
           <Stat label="Дата" value={formatDate(plan.date)} />
+          <Stat
+            label="Порций"
+            value={`${plan.defaultServings ?? 1} ${pluralize(plan.defaultServings ?? 1, 'порция', 'порции', 'порций')}`}
+          />
           <Stat
             label="Блюда"
             value={`${plan.items.length} ${pluralize(plan.items.length, 'позиция', 'позиции', 'позиций')}`}
