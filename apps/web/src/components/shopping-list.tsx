@@ -159,7 +159,7 @@ export const ShoppingList = ({
                         className="h-6 w-6 shrink-0"
                         type="checkbox"
                         checked={isChecked}
-                        disabled={!canCheckShopping || toggleCheck.isPending}
+                        disabled={!canCheckShopping}
                         onChange={() =>
                           toggleCheck.mutate({ name: item.name, checked: !isChecked })
                         }

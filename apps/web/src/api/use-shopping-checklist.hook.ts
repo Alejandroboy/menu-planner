@@ -31,6 +31,29 @@ export function useToggleShoppingCheck(scope?: string) {
       api
         .put('/shopping/checklist', { scope, name, checked })
         .then((response) => response.data as ChecklistResponse),
+    onMutate: ({ name, checked }) => {
+      if (!scope) {
+        return;
+      }
+
+      const queryKey = shoppingChecklistQueryKey(scope);
+      void queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<ChecklistResponse>(queryKey);
+      const current = previous ?? { scope, names: [] };
+      const names = checked
+        ? current.names.includes(name)
+          ? current.names
+          : [...current.names, name]
+        : current.names.filter((item) => item !== name);
+
+      queryClient.setQueryData(queryKey, { ...current, names });
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (scope && context?.previous) {
+        queryClient.setQueryData(shoppingChecklistQueryKey(scope), context.previous);
+      }
+    },
     onSuccess: (data) => {
       if (scope) {
         queryClient.setQueryData(shoppingChecklistQueryKey(scope), data);

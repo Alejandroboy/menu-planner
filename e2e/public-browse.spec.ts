@@ -51,7 +51,13 @@ test('signed-in user can browse plans, recipes, ingredients and a shopping list'
   await page.goto('/shopping');
   const firstItem = page.getByRole('checkbox').first();
   await expect(firstItem).toBeVisible();
-  await firstItem.check();
+  const resetMarks = page.getByRole('button', { name: 'Сбросить отметки' });
+  if (await resetMarks.isVisible()) {
+    await resetMarks.click();
+    await expect(firstItem).not.toBeChecked();
+  }
+  await firstItem.click();
+  await expect(firstItem).toBeChecked();
   await page.reload();
   await expect(page.getByRole('checkbox').first()).toBeChecked();
 });
