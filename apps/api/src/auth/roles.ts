@@ -11,6 +11,10 @@ export function canWriteCatalog(role: UserRole) {
   return role === 'ADMIN' || role === 'COOK';
 }
 
+export function canCheckShopping(role: UserRole) {
+  return role === 'ADMIN' || role === 'COOK' || role === 'SHOPPER';
+}
+
 export function isAdmin(role: UserRole) {
   return role === 'ADMIN';
 }

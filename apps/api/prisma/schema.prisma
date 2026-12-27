@@ -24,7 +24,9 @@ model Kitchen {
   ingredients     Ingredient[]
   recipes         Recipe[]
   menuPlans       MenuPlan[]
+  trips           Trip[]
   auditEvents     AuditEvent[]
+  shoppingChecks  ShoppingCheck[]
 
   @@map("kitchens")
 }
@@ -128,10 +130,27 @@ model RecipeIngredient {
   @@map("recipe_ingredients")
 }
 
+model Trip {
+  id        Int        @id @default(autoincrement())
+  kitchenId Int
+  kitchen   Kitchen    @relation(fields: [kitchenId], references: [id])
+  name      String     @db.VarChar(255)
+  startDate DateTime   @db.Date
+  endDate   DateTime   @db.Date
+  servings  Int        @default(1)
+  createdAt DateTime   @default(now())
+  plans     MenuPlan[]
+
+  @@index([kitchenId])
+  @@map("trips")
+}
+
 model MenuPlan {
   id              Int            @id @default(autoincrement())
   kitchenId       Int
   kitchen         Kitchen        @relation(fields: [kitchenId], references: [id])
+  tripId          Int?
+  trip            Trip?          @relation(fields: [tripId], references: [id], onDelete: SetNull)
   name            String         @db.VarChar(255)
   date            DateTime       @db.Date
   defaultServings Int            @default(1)
@@ -139,6 +158,7 @@ model MenuPlan {
   items           MenuPlanItem[]
 
   @@index([kitchenId])
+  @@index([tripId])
   @@map("menu_plans")
 }
 
@@ -240,6 +260,19 @@ model Invite {
   @@index([expiresAt])
   @@index([kitchenId])
   @@map("invites")
+}
+
+model ShoppingCheck {
+  id        Int      @id @default(autoincrement())
+  kitchenId Int
+  kitchen   Kitchen  @relation(fields: [kitchenId], references: [id])
+  scope     String   @db.VarChar(120)
+  itemName  String   @db.VarChar(100)
+  updatedAt DateTime @updatedAt
+
+  @@unique([kitchenId, scope, itemName])
+  @@index([kitchenId, scope])
+  @@map("shopping_checks")
 }
 
 model KitchenSettings {

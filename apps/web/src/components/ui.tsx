@@ -5,7 +5,9 @@ import { IconArrowLeft, IconSearch, IconTrash } from '@/components/icons';
 
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('mx-auto w-full max-w-6xl px-4 py-8 sm:px-6', className)}>{children}</div>
+    <div className={cn('mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-8', className)}>
+      {children}
+    </div>
   );
 }
 
@@ -21,7 +23,7 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-5 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
       <div className="max-w-2xl">
         {eyebrow ? (
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-clay-500">
@@ -31,7 +33,9 @@ export function PageHeader({
         <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           {title}
         </h1>
-        {description ? <p className="mt-2 text-base text-muted">{description}</p> : null}
+        {description ? (
+          <p className="mt-2 hidden text-base text-muted sm:block">{description}</p>
+        ) : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </div>
@@ -99,13 +103,7 @@ export function InlineError({ children }: { children: ReactNode }) {
   );
 }
 
-export function StatusMessage({
-  title,
-  description,
-}: {
-  title: string;
-  description?: string;
-}) {
+export function StatusMessage({ title, description }: { title: string; description?: string }) {
   return (
     <Page>
       <Card className="max-w-lg">

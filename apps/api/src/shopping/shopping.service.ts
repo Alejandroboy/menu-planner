@@ -5,6 +5,7 @@ import {
   ShoppingPlanItemInput,
 } from '@/shopping/shopping-quantity';
 import { parsePlanIds } from '@/shopping/dto/combined-shopping-query.dto';
+import { isShoppingScope } from '@/shopping/shopping-scope';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 
 const shoppingPlanInclude = {
@@ -29,14 +30,14 @@ type ShoppingPlan = {
       ingredients: Array<{
         ingredientId: number;
         grossWeightG: number;
-          ingredient: {
-            name: string;
-            gramsPerUnit: number;
-            unit: { name: string };
-            packName: string | null;
-            packSize: number | null;
-            supplier: { name: string } | null;
-          };
+        ingredient: {
+          name: string;
+          gramsPerUnit: number;
+          unit: { name: string };
+          packName: string | null;
+          packSize: number | null;
+          supplier: { name: string } | null;
+        };
       }>;
     };
   }>;
@@ -63,13 +64,32 @@ export class ShoppingService {
 
   async getCombinedShoppingList(
     kitchenId: number,
-    query: { planIds?: string; from?: string; to?: string },
+    query: { planIds?: string; from?: string; to?: string; tripId?: number },
   ) {
     const planIds = parsePlanIds(query.planIds);
     const hasRange = Boolean(query.from || query.to);
+    const tripId = query.tripId;
 
-    if (planIds.length === 0 && !hasRange) {
-      throw new BadRequestException('Укажите планы или даты недели.');
+    if (planIds.length === 0 && !hasRange && !tripId) {
+      throw new BadRequestException('Укажите планы, даты недели или выезд.');
+    }
+
+    if (tripId) {
+      const trip = await this.prismaService.trip.findFirst({
+        where: { id: tripId, kitchenId },
+        include: {
+          plans: {
+            include: shoppingPlanInclude,
+            orderBy: { date: 'asc' },
+          },
+        },
+      });
+
+      if (!trip) {
+        throw new NotFoundException('Выезд не найден.');
+      }
+
+      return this.toShoppingList(this.toShoppingItems(trip.plans));
     }
 
     if (hasRange && (!query.from || !query.to)) {
@@ -103,6 +123,54 @@ export class ShoppingService {
     }
 
     return this.toShoppingList(this.toShoppingItems(plans));
+  }
+
+  async getChecklist(kitchenId: number, scope: string) {
+    this.assertScope(scope);
+    const rows = await this.prismaService.shoppingCheck.findMany({
+      where: { kitchenId, scope },
+      orderBy: { itemName: 'asc' },
+      select: { itemName: true },
+    });
+    return { scope, names: rows.map((row) => row.itemName) };
+  }
+
+  async setChecklistItem(kitchenId: number, scope: string, name: string, checked: boolean) {
+    this.assertScope(scope);
+    const itemName = name.trim();
+    if (!itemName) {
+      throw new BadRequestException('Укажите продукт.');
+    }
+
+    if (checked) {
+      await this.prismaService.shoppingCheck.upsert({
+        where: {
+          kitchenId_scope_itemName: { kitchenId, scope, itemName },
+        },
+        create: { kitchenId, scope, itemName },
+        update: {},
+      });
+    } else {
+      await this.prismaService.shoppingCheck.deleteMany({
+        where: { kitchenId, scope, itemName },
+      });
+    }
+
+    return this.getChecklist(kitchenId, scope);
+  }
+
+  async resetChecklist(kitchenId: number, scope: string) {
+    this.assertScope(scope);
+    await this.prismaService.shoppingCheck.deleteMany({
+      where: { kitchenId, scope },
+    });
+    return { scope, names: [] as string[] };
+  }
+
+  private assertScope(scope: string) {
+    if (!isShoppingScope(scope)) {
+      throw new BadRequestException('Некорректный список закупки.');
+    }
   }
 
   private toShoppingList(items: ShoppingPlanItemInput[]) {

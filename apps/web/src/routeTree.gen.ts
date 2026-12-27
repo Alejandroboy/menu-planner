@@ -24,6 +24,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as RecipesIndexRouteImport } from './routes/recipes.index'
 import { Route as MenuPlansIndexRouteImport } from './routes/menu-plans.index'
 import { Route as IngredientsIndexRouteImport } from './routes/ingredients.index'
+import { Route as TripsNewRouteImport } from './routes/trips.new'
+import { Route as TripsTripIdRouteImport } from './routes/trips.$tripId'
 import { Route as RecipesNewRouteImport } from './routes/recipes.new'
 import { Route as RecipesRecipeIdRouteImport } from './routes/recipes.$recipeId'
 import { Route as MenuPlansNewRouteImport } from './routes/menu-plans.new'
@@ -112,6 +114,16 @@ const IngredientsIndexRoute = IngredientsIndexRouteImport.update({
   path: '/ingredients/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TripsNewRoute = TripsNewRouteImport.update({
+  id: '/trips/new',
+  path: '/trips/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TripsTripIdRoute = TripsTripIdRouteImport.update({
+  id: '/trips/$tripId',
+  path: '/trips/$tripId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecipesNewRoute = RecipesNewRouteImport.update({
   id: '/recipes/new',
   path: '/recipes/new',
@@ -195,6 +207,8 @@ export interface FileRoutesByFullPath {
   '/menu-plans/new': typeof MenuPlansNewRoute
   '/recipes/$recipeId': typeof RecipesRecipeIdRoute
   '/recipes/new': typeof RecipesNewRoute
+  '/trips/$tripId': typeof TripsTripIdRoute
+  '/trips/new': typeof TripsNewRoute
   '/ingredients/': typeof IngredientsIndexRoute
   '/menu-plans/': typeof MenuPlansIndexRoute
   '/recipes/': typeof RecipesIndexRoute
@@ -224,6 +238,8 @@ export interface FileRoutesByTo {
   '/menu-plans/new': typeof MenuPlansNewRoute
   '/recipes/$recipeId': typeof RecipesRecipeIdRoute
   '/recipes/new': typeof RecipesNewRoute
+  '/trips/$tripId': typeof TripsTripIdRoute
+  '/trips/new': typeof TripsNewRoute
   '/ingredients': typeof IngredientsIndexRoute
   '/menu-plans': typeof MenuPlansIndexRoute
   '/recipes': typeof RecipesIndexRoute
@@ -254,6 +270,8 @@ export interface FileRoutesById {
   '/menu-plans/new': typeof MenuPlansNewRoute
   '/recipes/$recipeId': typeof RecipesRecipeIdRoute
   '/recipes/new': typeof RecipesNewRoute
+  '/trips/$tripId': typeof TripsTripIdRoute
+  '/trips/new': typeof TripsNewRoute
   '/ingredients/': typeof IngredientsIndexRoute
   '/menu-plans/': typeof MenuPlansIndexRoute
   '/recipes/': typeof RecipesIndexRoute
@@ -285,6 +303,8 @@ export interface FileRouteTypes {
     | '/menu-plans/new'
     | '/recipes/$recipeId'
     | '/recipes/new'
+    | '/trips/$tripId'
+    | '/trips/new'
     | '/ingredients/'
     | '/menu-plans/'
     | '/recipes/'
@@ -314,6 +334,8 @@ export interface FileRouteTypes {
     | '/menu-plans/new'
     | '/recipes/$recipeId'
     | '/recipes/new'
+    | '/trips/$tripId'
+    | '/trips/new'
     | '/ingredients'
     | '/menu-plans'
     | '/recipes'
@@ -343,6 +365,8 @@ export interface FileRouteTypes {
     | '/menu-plans/new'
     | '/recipes/$recipeId'
     | '/recipes/new'
+    | '/trips/$tripId'
+    | '/trips/new'
     | '/ingredients/'
     | '/menu-plans/'
     | '/recipes/'
@@ -373,6 +397,8 @@ export interface RootRouteChildren {
   MenuPlansNewRoute: typeof MenuPlansNewRoute
   RecipesRecipeIdRoute: typeof RecipesRecipeIdRoute
   RecipesNewRoute: typeof RecipesNewRoute
+  TripsTripIdRoute: typeof TripsTripIdRoute
+  TripsNewRoute: typeof TripsNewRoute
   IngredientsIndexRoute: typeof IngredientsIndexRoute
   MenuPlansIndexRoute: typeof MenuPlansIndexRoute
   RecipesIndexRoute: typeof RecipesIndexRoute
@@ -490,6 +516,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IngredientsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trips/new': {
+      id: '/trips/new'
+      path: '/trips/new'
+      fullPath: '/trips/new'
+      preLoaderRoute: typeof TripsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trips/$tripId': {
+      id: '/trips/$tripId'
+      path: '/trips/$tripId'
+      fullPath: '/trips/$tripId'
+      preLoaderRoute: typeof TripsTripIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recipes/new': {
       id: '/recipes/new'
       path: '/recipes/new'
@@ -597,6 +637,8 @@ const rootRouteChildren: RootRouteChildren = {
   MenuPlansNewRoute: MenuPlansNewRoute,
   RecipesRecipeIdRoute: RecipesRecipeIdRoute,
   RecipesNewRoute: RecipesNewRoute,
+  TripsTripIdRoute: TripsTripIdRoute,
+  TripsNewRoute: TripsNewRoute,
   IngredientsIndexRoute: IngredientsIndexRoute,
   MenuPlansIndexRoute: MenuPlansIndexRoute,
   RecipesIndexRoute: RecipesIndexRoute,

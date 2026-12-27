@@ -66,7 +66,10 @@ describe('API integration', () => {
     const processingTypes = await agent.get('/api/processing-types');
     assert.equal(units.status, 200);
     assert.equal(processingTypes.status, 200);
-    assert.equal(units.body.some((unit: { name: string }) => unit.name === 'кг.'), true);
+    assert.equal(
+      units.body.some((unit: { name: string }) => unit.name === 'кг.'),
+      true,
+    );
     assert.equal(
       processingTypes.body.some((item: { name: string }) => item.name === 'Нет обработки'),
       true,
@@ -356,6 +359,74 @@ describe('API integration', () => {
     assert.equal((await agent.delete(`/api/ingredients/${ingredient.body.id}`)).status, 200);
   });
 
+  it('creates a four-day trip with a plan for each day and combined shopping', async () => {
+    const ingredient = await agent.post('/api/ingredients').send({
+      name: `${stamp}-картофель`,
+      unitId: 2,
+      gramsPerUnit: 1000,
+      lossCold: 1,
+      lossFry: 1,
+      lossBoil: 1,
+      lossBake: 1,
+    });
+    const recipe = await agent.post('/api/recipes').send({
+      name: `${stamp}-пюре`,
+      defaultServings: 2,
+    });
+    await agent.post(`/api/recipes/${recipe.body.id}/ingredients`).send({
+      ingredientId: ingredient.body.id,
+      grossWeightG: 200,
+      applyColdProcessing: false,
+      processingTypeId: 4,
+    });
+
+    const createdTrip = await agent.post('/api/trips').send({
+      name: `${stamp}-выезд`,
+      startDate: '2026-12-31',
+      days: 4,
+      servings: 15,
+    });
+    assert.equal(createdTrip.status, 201);
+    assert.equal(createdTrip.body.plans.length, 4);
+    assert.equal(String(createdTrip.body.startDate).slice(0, 10), '2026-12-31');
+    assert.equal(String(createdTrip.body.endDate).slice(0, 10), '2027-01-03');
+    assert.equal(createdTrip.body.servings, 15);
+    assert.equal(createdTrip.body.plans[0].defaultServings, 15);
+
+    const tripId = createdTrip.body.id as number;
+    const firstPlanId = createdTrip.body.plans[0].id as number;
+    const added = await agent.post(`/api/menu-plans/${firstPlanId}/item`).send({
+      recipeId: recipe.body.id,
+      mealType: 'DINNER',
+      servings: 15,
+    });
+    assert.equal(added.status, 201);
+
+    const shopping = await agent.get('/api/shopping').query({ tripId });
+    assert.equal(shopping.status, 200);
+    assert.equal(shopping.body[0].name, `${stamp}-картофель`);
+    assert.equal(shopping.body[0].grams, 3000);
+
+    const marked = await agent.put('/api/shopping/checklist').send({
+      scope: `trip:${tripId}`,
+      name: `${stamp}-картофель`,
+      checked: true,
+    });
+    assert.equal(marked.status, 200);
+
+    const listed = await agent.get('/api/trips');
+    assert.equal(listed.status, 200);
+    assert.equal(
+      listed.body.some((item: { id: number }) => item.id === tripId),
+      true,
+    );
+
+    assert.equal((await agent.delete(`/api/trips/${tripId}`)).status, 200);
+    assert.equal((await agent.get(`/api/menu-plans/${firstPlanId}`)).status, 404);
+    assert.equal((await agent.delete(`/api/recipes/${recipe.body.id}`)).status, 200);
+    assert.equal((await agent.delete(`/api/ingredients/${ingredient.body.id}`)).status, 200);
+  });
+
   it('returns 404 for a missing recipe and shopping plan', async () => {
     const recipe = await agent.get('/api/recipes/999999');
     const shopping = await agent.get('/api/shopping/999999');
@@ -392,8 +463,67 @@ describe('API integration', () => {
     assert.equal(users.status, 403);
   });
 
+  it('shares shopping checks across the kitchen and lets a shopper mark them', async () => {
+    const shopperCreated = await agent.post('/api/users').send({
+      username: `${stamp}-shopper`,
+      email: `${stamp}-shopper@users.local`,
+      password: 'shopper-pass',
+      role: 'SHOPPER',
+    });
+    assert.equal(shopperCreated.status, 201);
+
+    const shopper = request.agent(app.getHttpServer());
+    const shopperLogin = await shopper
+      .post('/api/auth/login')
+      .send({ email: `${stamp}-shopper@users.local`, password: 'shopper-pass' });
+    assert.equal(shopperLogin.status, 201);
+
+    const scope = 'week:2026-12-28:2027-01-03';
+    const marked = await shopper.put('/api/shopping/checklist').send({
+      scope,
+      name: 'Картофель',
+      checked: true,
+    });
+    assert.equal(marked.status, 200);
+    assert.deepEqual(marked.body.names, ['Картофель']);
+
+    const seenByAdmin = await agent.get('/api/shopping/checklist').query({ scope });
+    assert.equal(seenByAdmin.status, 200);
+    assert.deepEqual(seenByAdmin.body.names, ['Картофель']);
+
+    const guestCreated = await agent.post('/api/users').send({
+      username: `${stamp}-check-guest`,
+      email: `${stamp}-check-guest@users.local`,
+      password: 'guest-pass',
+      role: 'GUEST',
+    });
+    assert.equal(guestCreated.status, 201);
+
+    const guest = request.agent(app.getHttpServer());
+    await guest
+      .post('/api/auth/login')
+      .send({ email: `${stamp}-check-guest@users.local`, password: 'guest-pass' });
+    const guestWrite = await guest.put('/api/shopping/checklist').send({
+      scope,
+      name: 'Лук репчатый',
+      checked: true,
+    });
+    assert.equal(guestWrite.status, 403);
+
+    const recipeBlocked = await shopper
+      .post('/api/recipes')
+      .send({ name: `${stamp}-shopper-write`, defaultServings: 1 });
+    assert.equal(recipeBlocked.status, 403);
+
+    const reset = await shopper.post('/api/shopping/checklist/reset').send({ scope });
+    assert.equal(reset.status, 201);
+    assert.deepEqual(reset.body.names, []);
+  });
+
   it('lets the admin manage directories, archive, invites and backup', async () => {
-    const unit = await agent.post('/api/units').send({ name: `${stamp}-пучок`, gramsPerUnit: null });
+    const unit = await agent
+      .post('/api/units')
+      .send({ name: `${stamp}-пучок`, gramsPerUnit: null });
     assert.equal(unit.status, 201);
 
     const processing = await agent
@@ -418,12 +548,14 @@ describe('API integration', () => {
     assert.equal(preview.status, 200);
     assert.equal(preview.body.role, 'COOK');
 
-    const accepted = await request(app.getHttpServer()).post('/api/invites/accept').send({
-      token: invite.body.token,
-      username: `${stamp}-cook`,
-      email: `${stamp}-cook@users.local`,
-      password: 'cook-pass',
-    });
+    const accepted = await request(app.getHttpServer())
+      .post('/api/invites/accept')
+      .send({
+        token: invite.body.token,
+        username: `${stamp}-cook`,
+        email: `${stamp}-cook@users.local`,
+        password: 'cook-pass',
+      });
     assert.equal(accepted.status, 201);
 
     const plan = await agent.post('/api/menu-plans').send({
@@ -572,10 +704,12 @@ describe('API integration', () => {
   });
 
   it('opens a starter kitchen only with a valid promo code', async () => {
-    const denied = await request(app.getHttpServer()).post('/api/auth/register').send({
-      email: `${stamp}-ncode@users.local`,
-      password: 'register-pass',
-    });
+    const denied = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({
+        email: `${stamp}-ncode@users.local`,
+        password: 'register-pass',
+      });
     assert.equal(denied.status, 400);
 
     const prisma = new PrismaClient();
@@ -602,11 +736,13 @@ describe('API integration', () => {
     const ingredients = await registered.get('/api/ingredients');
     assert.equal(ingredients.body.length, 40);
 
-    const reused = await request(app.getHttpServer()).post('/api/auth/register').send({
-      email: `${stamp}-second@users.local`,
-      password: 'register-pass',
-      promoCode: promo.code,
-    });
+    const reused = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({
+        email: `${stamp}-second@users.local`,
+        password: 'register-pass',
+        promoCode: promo.code,
+      });
     assert.equal(reused.status, 400);
 
     const kitchenId = created.body.user.kitchenId as number;
@@ -665,27 +801,33 @@ describe('API integration', () => {
     });
     assert.equal(reset.status, 201);
 
-    const oldLogin = await request(app.getHttpServer()).post('/api/auth/login').send({
-      email: `${stamp}-guest@users.local`,
-      password: 'guest-pass',
-    });
+    const oldLogin = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({
+        email: `${stamp}-guest@users.local`,
+        password: 'guest-pass',
+      });
     assert.equal(oldLogin.status, 401);
 
-    const newLogin = await request(app.getHttpServer()).post('/api/auth/login').send({
-      email: `${stamp}-guest@users.local`,
-      password: 'guest-pass-2',
-    });
+    const newLogin = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({
+        email: `${stamp}-guest@users.local`,
+        password: 'guest-pass-2',
+      });
     assert.equal(newLogin.status, 201);
 
     const revoked = await agent.patch(`/api/platform/promos/${created.body.id}`);
     assert.equal(revoked.status, 200);
     assert.equal(revoked.body.disabled, true);
 
-    const denied = await request(app.getHttpServer()).post('/api/auth/register').send({
-      email: `${stamp}-late@users.local`,
-      password: 'register-pass',
-      promoCode: created.body.code,
-    });
+    const denied = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({
+        email: `${stamp}-late@users.local`,
+        password: 'register-pass',
+        promoCode: created.body.code,
+      });
     assert.equal(denied.status, 400);
 
     await prisma.promoCode.delete({ where: { id: created.body.id } });

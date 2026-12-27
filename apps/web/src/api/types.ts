@@ -4,7 +4,17 @@ export interface MenuPlan {
   date: string;
   defaultServings?: number;
   archived?: boolean;
+  tripId?: number | null;
   items: MenuPlanItem[];
+}
+
+export interface Trip {
+  id: number;
+  name: string;
+  startDate: string;
+  endDate: string;
+  servings: number;
+  plans: MenuPlan[];
 }
 
 export interface MenuPlanItem {

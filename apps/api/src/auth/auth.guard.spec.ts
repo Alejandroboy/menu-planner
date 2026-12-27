@@ -30,6 +30,12 @@ describe('SessionAuthGuard', () => {
       user: { id: 3, username: 'guest', role: 'GUEST', kitchenId: 1, platformAdmin: false },
     }),
   } as unknown as AuthService;
+  const shopper = {
+    getSession: async () => ({
+      id: 's3',
+      user: { id: 4, username: 'shopper', role: 'SHOPPER', kitchenId: 1, platformAdmin: false },
+    }),
+  } as unknown as AuthService;
   const closed = {
     isCatalogPublic: async () => false,
     defaultKitchenId: async () => 1,
@@ -77,6 +83,25 @@ describe('SessionAuthGuard', () => {
     );
     await assert.rejects(
       () => cookGuard.canActivate(context('GET', '/api/platform/kitchens')),
+      ForbiddenException,
+    );
+  });
+
+  it('lets a shopper mark purchases and blocks catalog writes', async () => {
+    const shopperGuard = new SessionAuthGuard(shopper, closed);
+    const guestGuard = new SessionAuthGuard(guest, closed);
+
+    assert.equal(await shopperGuard.canActivate(context('PUT', '/api/shopping/checklist')), true);
+    assert.equal(
+      await shopperGuard.canActivate(context('POST', '/api/shopping/checklist/reset')),
+      true,
+    );
+    await assert.rejects(
+      () => shopperGuard.canActivate(context('PATCH', '/api/recipes/1')),
+      ForbiddenException,
+    );
+    await assert.rejects(
+      () => guestGuard.canActivate(context('PUT', '/api/shopping/checklist')),
       ForbiddenException,
     );
   });

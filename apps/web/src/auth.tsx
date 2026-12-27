@@ -22,6 +22,7 @@ type AuthContextValue = {
   authenticated: boolean;
   user: SessionUser | null;
   canWrite: boolean;
+  canCheckShopping: boolean;
   isAdmin: boolean;
   isPlatformAdmin: boolean;
   isLoading: boolean;
@@ -74,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authenticated: Boolean(session.data?.authenticated && user),
     user,
     canWrite: user?.role === 'ADMIN' || user?.role === 'COOK',
+    canCheckShopping: user?.role === 'ADMIN' || user?.role === 'COOK' || user?.role === 'SHOPPER',
     isAdmin: user?.role === 'ADMIN',
     isPlatformAdmin: Boolean(user?.platformAdmin),
     isLoading: session.isLoading,

@@ -50,13 +50,17 @@ export const SmallIngredient = ({
           {grossWeightG >= 1 ? `${scaledGrossWeightG} г брутто` : 'Вес брутто не указан'}
         </div>
         {grossWeightG >= 1 ? (
-          <>
+          <div className="hidden sm:contents">
             <div>{formatRecipeGrams(weights.netG)} нетто</div>
             <div>{formatRecipeGrams(weights.yieldG)} выход</div>
-          </>
+          </div>
         ) : null}
-        <div>{processingType?.name ?? processingTypeHelper(processingTypeId)}</div>
-        <div>Холодная обработка: {applyColdProcessing ? 'да' : 'нет'}</div>
+        <div className="hidden sm:block">
+          {processingType?.name ?? processingTypeHelper(processingTypeId)}
+        </div>
+        <div className="hidden sm:block">
+          Холодная обработка: {applyColdProcessing ? 'да' : 'нет'}
+        </div>
       </div>
       {canWrite ? (
         <>

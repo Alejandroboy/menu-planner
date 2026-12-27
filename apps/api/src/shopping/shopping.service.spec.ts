@@ -107,6 +107,74 @@ describe('ShoppingService', () => {
     ]);
   });
 
+  it('sums dishes for every day of a trip', async () => {
+    const service = await createService({
+      trip: {
+        findFirst: async () => ({
+          id: 4,
+          plans: [
+            {
+              id: 11,
+              items: [
+                {
+                  servings: 15,
+                  recipe: {
+                    ingredients: [
+                      {
+                        ingredientId: 6,
+                        grossWeightG: 100,
+                        ingredient: {
+                          name: 'Капуста белокачанная',
+                          gramsPerUnit: 1000,
+                          unit: { name: 'кг.' },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+            {
+              id: 12,
+              items: [
+                {
+                  servings: 15,
+                  recipe: {
+                    ingredients: [
+                      {
+                        ingredientId: 6,
+                        grossWeightG: 100,
+                        ingredient: {
+                          name: 'Капуста белокачанная',
+                          gramsPerUnit: 1000,
+                          unit: { name: 'кг.' },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+      },
+    });
+
+    const lines = await service.getCombinedShoppingList(1, { tripId: 4 });
+    assert.deepEqual(lines, [
+      {
+        name: 'Капуста белокачанная',
+        grams: 3000,
+        quantity: 3,
+        gramsPerUnit: 1000,
+        unit: 'кг.',
+        packs: null,
+        packName: null,
+        supplier: null,
+      },
+    ]);
+  });
+
   it('refuses to invent a unit weight when gramsPerUnit is zero', async () => {
     const service = await createService({
       menuPlan: {

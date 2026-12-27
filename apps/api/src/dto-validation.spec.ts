@@ -12,6 +12,7 @@ import { ScaleMenuPlanServingsDto } from './menu-plans/dto/scale-menu-plan-servi
 import { AddRecipeIngredientDto } from './recipes/dto/add-recipe-ingredient.dto';
 import { DuplicateRecipeDto } from './recipes/dto/duplicate-recipe.dto';
 import { LoginDto } from './auth/dto/login.dto';
+import { CreateTripDto } from './trips/dto/create-trip.dto';
 
 async function errorsOf<T extends object>(cls: new () => T, plain: object) {
   return validate(plainToInstance(cls, plain));
@@ -167,5 +168,23 @@ describe('DTO validation', () => {
     assert.equal(blank.length > 0, true);
     assert.equal(errors.length, 0);
     assert.equal(dto.name, 'Азу (копия)');
+  });
+
+  it('accepts a four-day trip and rejects a stay longer than two weeks', async () => {
+    const valid = await errorsOf(CreateTripDto, {
+      name: 'Новый год',
+      startDate: '2026-12-31',
+      days: 4,
+      servings: 15,
+    });
+    const tooLong = await errorsOf(CreateTripDto, {
+      name: 'Новый год',
+      startDate: '2026-12-31',
+      days: 15,
+      servings: 15,
+    });
+
+    assert.equal(valid.length, 0);
+    assert.equal(tooLong.length > 0, true);
   });
 });

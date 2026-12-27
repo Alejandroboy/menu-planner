@@ -12,6 +12,7 @@ type BackupPayload = {
   suppliers: Array<Record<string, unknown>>;
   ingredients: Array<Record<string, unknown>>;
   recipes: Array<Record<string, unknown>>;
+  trips?: Array<Record<string, unknown>>;
   menuPlans: Array<Record<string, unknown>>;
 };
 
@@ -23,7 +24,7 @@ export class BackupService {
   ) {}
 
   async exportCatalog(kitchenId: number) {
-    const [settings, units, processingTypes, suppliers, ingredients, recipes, menuPlans] =
+    const [settings, units, processingTypes, suppliers, ingredients, recipes, trips, menuPlans] =
       await Promise.all([
         this.settings.get(kitchenId),
         this.prisma.unit.findMany({ where: { kitchenId }, orderBy: { id: 'asc' } }),
@@ -35,6 +36,7 @@ export class BackupService {
           orderBy: { id: 'asc' },
           include: { ingredients: { orderBy: { id: 'asc' } } },
         }),
+        this.prisma.trip.findMany({ where: { kitchenId }, orderBy: { id: 'asc' } }),
         this.prisma.menuPlan.findMany({
           where: { kitchenId },
           orderBy: { id: 'asc' },
@@ -51,6 +53,7 @@ export class BackupService {
       suppliers,
       ingredients,
       recipes,
+      trips,
       menuPlans,
     };
   }
@@ -65,6 +68,7 @@ export class BackupService {
     await this.prisma.$transaction(async (tx) => {
       if (mode === 'replace') {
         await tx.menuPlan.deleteMany({ where: { kitchenId } });
+        await tx.trip.deleteMany({ where: { kitchenId } });
         await tx.recipe.deleteMany({ where: { kitchenId } });
         await tx.ingredient.deleteMany({ where: { kitchenId } });
         await tx.supplier.deleteMany({ where: { kitchenId } });
@@ -75,6 +79,7 @@ export class BackupService {
       const supplierIds = new Map<number, number>();
       const ingredientIds = new Map<number, number>();
       const recipeIds = new Map<number, number>();
+      const tripIds = new Map<number, number>();
 
       for (const unit of backup.units) {
         const incomingId = this.int(unit.id, 'unit.id');
@@ -168,13 +173,26 @@ export class BackupService {
         }
       }
 
+      for (const trip of backup.trips ?? []) {
+        const incomingId = this.int(trip.id, 'trip.id');
+        const tripId = await this.upsertOwned(tx, 'trip', kitchenId, incomingId, {
+          name: this.str(trip.name, 'trip.name'),
+          startDate: new Date(`${String(trip.startDate).slice(0, 10)}T00:00:00.000Z`),
+          endDate: new Date(`${String(trip.endDate).slice(0, 10)}T00:00:00.000Z`),
+          servings: this.optionalInt(trip.servings) ?? 1,
+        });
+        tripIds.set(incomingId, tripId);
+      }
+
       for (const plan of backup.menuPlans) {
         const incomingId = this.int(plan.id, 'menuPlan.id');
+        const incomingTripId = this.optionalInt(plan.tripId);
         const planId = await this.upsertOwned(tx, 'menuPlan', kitchenId, incomingId, {
           name: this.str(plan.name, 'menuPlan.name'),
           date: new Date(`${String(plan.date).slice(0, 10)}T00:00:00.000Z`),
           defaultServings: this.optionalInt(plan.defaultServings) ?? 1,
           archived: Boolean(plan.archived),
+          tripId: incomingTripId ? (tripIds.get(incomingTripId) ?? null) : null,
         });
         await tx.menuPlanItem.deleteMany({ where: { menuPlanId: planId } });
         const items = Array.isArray(plan.items) ? plan.items : [];
@@ -232,7 +250,7 @@ export class BackupService {
 
   private async upsertOwned(
     tx: Prisma.TransactionClient,
-    model: 'unit' | 'processingType' | 'supplier' | 'ingredient' | 'recipe' | 'menuPlan',
+    model: 'unit' | 'processingType' | 'supplier' | 'ingredient' | 'recipe' | 'menuPlan' | 'trip',
     kitchenId: number,
     incomingId: number,
     data: Record<string, unknown>,
@@ -282,6 +300,7 @@ export class BackupService {
       'ingredients',
       'recipes',
       'recipe_ingredients',
+      'trips',
       'menu_plans',
       'menu_plan_items',
     ];

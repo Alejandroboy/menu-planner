@@ -5,9 +5,10 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import { AuthService } from '@/auth/auth.service';
 import { AuthenticatedRequest } from '@/auth/auth.types';
-import { canWriteCatalog, isAdmin } from '@/auth/roles';
+import { canCheckShopping, canWriteCatalog, isAdmin } from '@/auth/roles';
 import { SettingsService } from '@/settings/settings.service';
 
 @Injectable()
@@ -59,7 +60,12 @@ export class SessionAuthGuard implements CanActivate {
       throw new ForbiddenException('Это действие доступно только админу');
     }
 
-    if (this.isWrite(method) && !this.isSelfService(path) && !canWriteCatalog(session.user.role)) {
+    if (
+      this.isWrite(method) &&
+      !this.isSelfService(path) &&
+      !canWriteCatalog(session.user.role) &&
+      !this.canWriteShoppingChecklist(session.user.role, path)
+    ) {
       throw new ForbiddenException('Эта роль может только смотреть данные');
     }
 
@@ -85,7 +91,10 @@ export class SessionAuthGuard implements CanActivate {
     if (rawPath.startsWith('/api/docs') || path.startsWith('/docs')) {
       return true;
     }
-    if (method === 'GET' && (path === '/auth/session' || path === '/health' || path === '/settings')) {
+    if (
+      method === 'GET' &&
+      (path === '/auth/session' || path === '/health' || path === '/settings')
+    ) {
       return true;
     }
     if (method === 'GET' && path === '/invites/preview') {
@@ -111,6 +120,8 @@ export class SessionAuthGuard implements CanActivate {
       path.startsWith('/ingredients/') ||
       path === '/menu-plans' ||
       path.startsWith('/menu-plans/') ||
+      path === '/trips' ||
+      path.startsWith('/trips/') ||
       path === '/units' ||
       path === '/processing-types' ||
       path === '/suppliers' ||
@@ -149,6 +160,13 @@ export class SessionAuthGuard implements CanActivate {
 
   private isSelfService(path: string) {
     return path === '/auth/password' || path === '/auth/revoke-sessions';
+  }
+
+  private canWriteShoppingChecklist(role: UserRole, path: string) {
+    return (
+      canCheckShopping(role) &&
+      (path === '/shopping/checklist' || path === '/shopping/checklist/reset')
+    );
   }
 
   private isWrite(method: string) {

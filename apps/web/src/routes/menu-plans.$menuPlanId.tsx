@@ -66,7 +66,13 @@ function MenuPlanPage() {
   return (
     <Page>
       <div className="print:hidden">
-        <BackLink to="/menu-plans">К планам</BackLink>
+        {plan.tripId ? (
+          <BackLink to="/trips/$tripId" params={{ tripId: String(plan.tripId) }}>
+            К выезду
+          </BackLink>
+        ) : (
+          <BackLink to="/menu-plans">К планам</BackLink>
+        )}
         <PageHeader
           eyebrow="План меню"
           title={plan.name}
@@ -89,10 +95,7 @@ function MenuPlanPage() {
                   <IconPlus />
                   Добавить блюдо
                 </Link>
-                <Button
-                  variant="secondary"
-                  onClick={() => archiveMutation.mutate(!plan.archived)}
-                >
+                <Button variant="secondary" onClick={() => archiveMutation.mutate(!plan.archived)}>
                   {plan.archived ? 'Вернуть из архива' : 'В архив'}
                 </Button>
               </>
@@ -100,7 +103,13 @@ function MenuPlanPage() {
           }
         />
 
-        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <p className="mb-4 text-sm text-muted sm:hidden">
+          {plan.defaultServings ?? 1}{' '}
+          {pluralize(plan.defaultServings ?? 1, 'порция', 'порции', 'порций')}
+          {' · '}
+          {plan.items.length} {pluralize(plan.items.length, 'блюдо', 'блюда', 'блюд')}
+        </p>
+        <div className="mb-6 hidden gap-3 sm:grid sm:grid-cols-3">
           <Stat label="Дата" value={formatDate(plan.date)} />
           <Stat
             label="Порций"
@@ -145,16 +154,18 @@ function MenuPlanPage() {
               </InlineError>
             ) : null}
             <div className="mb-6 grid gap-4 lg:grid-cols-3">
-              {grouped.map(({ mealType, items }) => (
-                <MealColumn
-                  key={mealType}
-                  title={labels[mealType]}
-                  menuPlanId={menuPlanId}
-                  items={items}
-                  canEdit={canWrite}
-                  onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
-                />
-              ))}
+              {grouped
+                .filter(({ items }) => items.length > 0)
+                .map(({ mealType, items }) => (
+                  <MealColumn
+                    key={mealType}
+                    title={labels[mealType]}
+                    menuPlanId={menuPlanId}
+                    items={items}
+                    canEdit={canWrite}
+                    onDelete={(id) => mutation.mutate({ menuPlanItemId: id })}
+                  />
+                ))}
               {untyped.length > 0 ? (
                 <MealColumn
                   title="Без типа"

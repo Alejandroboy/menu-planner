@@ -1,5 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useShoppingList } from '@/api/use-shopping-list.hook';
+import {
+  useResetShoppingChecklist,
+  useShoppingChecklist,
+  useToggleShoppingCheck,
+} from '@/api/use-shopping-checklist.hook';
 import { ShoppingItem } from '@/api/types';
 import { Button, Card } from '@/components/ui';
 import {
@@ -8,12 +13,8 @@ import {
   formatShoppingQuantity,
   pluralize,
 } from '@/lib/format';
-import {
-  pruneCheckedNames,
-  readCheckedNames,
-  toggleCheckedName,
-  writeCheckedNames,
-} from '@/lib/shopping-checklist';
+import { pruneCheckedNames } from '@/lib/shopping-checklist';
+import { useAuth } from '@/auth';
 
 export const ShoppingList = ({
   menuPlanId,
@@ -37,25 +38,20 @@ export const ShoppingList = ({
   checklistKey?: string;
 }) => {
   const query = useShoppingList(providedItems ? undefined : menuPlanId);
+  const checklist = useShoppingChecklist(checklistKey);
+  const toggleCheck = useToggleShoppingCheck(checklistKey);
+  const resetChecklist = useResetShoppingChecklist(checklistKey);
+  const { canCheckShopping } = useAuth();
   const isLoading = providedItems ? Boolean(providedLoading) : query.isLoading;
   const error = providedItems ? providedError : query.error;
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
-  const [checked, setChecked] = useState<string[]>([]);
 
   const items = useMemo(
     () => (providedItems ?? query.data ?? []) as ShoppingItem[],
     [providedItems, query.data],
   );
   const itemNames = useMemo(() => items.map((item) => item.name), [items]);
-
-  useEffect(() => {
-    if (!checklistKey) {
-      setChecked([]);
-      return;
-    }
-
-    setChecked(pruneCheckedNames(readCheckedNames(checklistKey), itemNames));
-  }, [checklistKey, itemNames]);
+  const checked = pruneCheckedNames(checklist.data?.names ?? [], itemNames);
 
   if (isLoading) {
     return (
@@ -93,13 +89,6 @@ export const ShoppingList = ({
     }
   }
 
-  function persist(next: string[]) {
-    setChecked(next);
-    if (checklistKey) {
-      writeCheckedNames(checklistKey, next);
-    }
-  }
-
   return (
     <Card className="print:border-0 print:bg-white print:p-0 print:shadow-none">
       {planName ? (
@@ -124,8 +113,12 @@ export const ShoppingList = ({
           ) : null}
           {items.length > 0 ? (
             <div className="flex flex-wrap gap-2 print:hidden">
-              {checklistKey && checked.length > 0 ? (
-                <Button variant="secondary" onClick={() => persist([])}>
+              {checklistKey && canCheckShopping && checked.length > 0 ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => resetChecklist.mutate()}
+                  disabled={resetChecklist.isPending}
+                >
                   Сбросить отметки
                 </Button>
               ) : null}
@@ -142,6 +135,11 @@ export const ShoppingList = ({
       {copyState === 'error' ? (
         <p className="mb-4 text-sm text-clay-600 print:hidden">Не удалось скопировать список.</p>
       ) : null}
+      {toggleCheck.isError || resetChecklist.isError ? (
+        <p className="mb-4 text-sm text-clay-600 print:hidden">
+          Не удалось сохранить отметку. Проверьте связь и попробуйте ещё раз.
+        </p>
+      ) : null}
       {incompleteRecipes.length > 0 ? (
         <p className="mb-4 rounded-2xl border border-line bg-clay-50 px-4 py-3 text-sm text-clay-600">
           В закупке не хватает веса у рецептов: {incompleteRecipes.join(', ')}. Заполните брутто в
@@ -155,23 +153,24 @@ export const ShoppingList = ({
             return (
               <li key={item.name}>
                 {checklistKey ? (
-                  <label className="flex cursor-pointer items-center justify-between gap-4 py-3">
+                  <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3 py-3">
                     <span className="flex min-w-0 items-center gap-3">
                       <input
-                        className="h-5 w-5 shrink-0"
+                        className="h-6 w-6 shrink-0"
                         type="checkbox"
                         checked={isChecked}
-                        onChange={() => persist(toggleCheckedName(checked, item.name))}
+                        disabled={!canCheckShopping || toggleCheck.isPending}
+                        onChange={() =>
+                          toggleCheck.mutate({ name: item.name, checked: !isChecked })
+                        }
                       />
                       <span className={`font-medium ${isChecked ? 'text-muted line-through' : ''}`}>
                         {item.name}
                       </span>
                     </span>
-                    <span className="text-sm text-muted">
+                    <span className="shrink-0 text-right text-sm font-semibold text-ink">
                       {formatShoppingQuantity(item.quantity, item.unit)}
-                      {item.packs && item.packName
-                        ? ` · ${item.packs} ${item.packName}`
-                        : ''}
+                      {item.packs && item.packName ? ` · ${item.packs} ${item.packName}` : ''}
                       {item.supplier ? ` · ${item.supplier}` : ''}
                     </span>
                   </label>
@@ -180,9 +179,7 @@ export const ShoppingList = ({
                     <span className="font-medium">{item.name}</span>
                     <span className="text-sm text-muted">
                       {formatShoppingQuantity(item.quantity, item.unit)}
-                      {item.packs && item.packName
-                        ? ` · ${item.packs} ${item.packName}`
-                        : ''}
+                      {item.packs && item.packName ? ` · ${item.packs} ${item.packName}` : ''}
                       {item.supplier ? ` · ${item.supplier}` : ''}
                     </span>
                   </div>

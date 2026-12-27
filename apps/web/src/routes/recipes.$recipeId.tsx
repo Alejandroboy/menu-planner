@@ -97,24 +97,9 @@ function RecipePage() {
         <p className="text-sm text-muted">Техкарта · {servings} порц.</p>
       </div>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Stat label="Порция" value={recipe.portionWeightG ? `${recipe.portionWeightG} г` : '—'} />
-        <Stat label="Сервировка" value={`${recipe.defaultServings} порц.`} />
-        <Stat
-          label="Состав"
-          value={`${ingredientCount} ${pluralize(ingredientCount, 'продукт', 'продукта', 'продуктов')}`}
-        />
-        <Stat label="Брутто" value={ingredientCount ? formatRecipeGrams(totals.grossG) : '—'} />
-        <Stat label="Нетто" value={ingredientCount ? formatRecipeGrams(totals.netG) : '—'} />
-        <Stat label="Выход" value={ingredientCount ? formatRecipeGrams(totals.yieldG) : '—'} />
-      </div>
-
       {ingredientCount > 0 ? (
-        <div className="mb-6 max-w-xs print:hidden">
-          <Field
-            label="Порций"
-            hint="Состав, нетто и выход пересчитываются на выбранное число порций. В рецепте веса хранятся на одну порцию."
-          >
+        <div className="mb-5 max-w-xs print:hidden">
+          <Field label="Порций" hint="Состав пересчитывается на выбранное число порций.">
             <input
               className="field"
               type="number"
@@ -126,6 +111,18 @@ function RecipePage() {
           </Field>
         </div>
       ) : null}
+
+      <div className="mb-6 hidden gap-3 sm:grid sm:grid-cols-3">
+        <Stat label="Порция" value={recipe.portionWeightG ? `${recipe.portionWeightG} г` : '—'} />
+        <Stat label="Сервировка" value={`${recipe.defaultServings} порц.`} />
+        <Stat
+          label="Состав"
+          value={`${ingredientCount} ${pluralize(ingredientCount, 'продукт', 'продукта', 'продуктов')}`}
+        />
+        <Stat label="Брутто" value={ingredientCount ? formatRecipeGrams(totals.grossG) : '—'} />
+        <Stat label="Нетто" value={ingredientCount ? formatRecipeGrams(totals.netG) : '—'} />
+        <Stat label="Выход" value={ingredientCount ? formatRecipeGrams(totals.yieldG) : '—'} />
+      </div>
 
       <div className="mb-4 flex items-center justify-between gap-3">
         <h2 className="font-display text-2xl">Ингредиенты</h2>
@@ -143,7 +140,7 @@ function RecipePage() {
 
       {ingredientCount > 0 ? (
         <>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 print:hidden">
+          <ul className="grid gap-3 print:hidden sm:grid-cols-2 xl:grid-cols-3">
             {recipe.ingredients.map((ingredient: RecipeIngredient) => (
               <li key={ingredient.id}>
                 <SmallIngredient {...ingredient} servings={servings} />

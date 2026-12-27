@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 import { roleLabel, useAuth } from '@/auth';
 import { Button, StatusMessage, buttonClass } from '@/components/ui';
 import { MoreNav } from '@/components/more-nav';
+import { MobileNav } from '@/components/mobile-nav';
 import { DEFAULT_SETTINGS, useSettings } from '@/api/use-settings.hook';
 import { accountLabel } from '@/lib/account-label';
 
@@ -31,6 +32,8 @@ function RootComponent() {
   const publicCatalog = Boolean(settings.catalogPublic);
   const allowAnonymous = onLogin || onRegister || onInvite || publicCatalog;
   const moreItems = [
+    { to: '/menu-plans', label: 'Планы' },
+    { to: '/ingredients', label: 'Ингредиенты' },
     { to: '/quality', label: 'Проверка' },
     ...(isAdmin
       ? [
@@ -41,7 +44,11 @@ function RootComponent() {
           { to: '/updates', label: 'Обновления' },
         ]
       : []),
+    ...(isPlatformAdmin ? [{ to: '/platform', label: 'Площадка' }] : []),
   ];
+  const desktopMoreItems = moreItems.filter(
+    (item) => item.to !== '/menu-plans' && item.to !== '/ingredients',
+  );
 
   React.useEffect(() => {
     if (!isLoading && !settingsQuery.isLoading && !authenticated && !allowAnonymous) {
@@ -61,17 +68,19 @@ function RootComponent() {
     <React.Fragment>
       <div className="min-h-screen">
         <header className="sticky top-0 z-20 border-b border-line/80 bg-cream/85 backdrop-blur print:hidden">
-          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <Link to="/" className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-forest-600 font-display text-lg text-cream">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <Link to="/" className="flex min-w-0 items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-forest-600 font-display text-lg text-cream">
                 М
               </span>
-              <span>
-                <span className="block font-display text-xl leading-none">{settings.name}</span>
-                <span className="text-xs text-muted">планировщик питания</span>
+              <span className="min-w-0">
+                <span className="block truncate font-display text-xl leading-none">
+                  {settings.name}
+                </span>
+                <span className="hidden text-xs text-muted sm:block">планировщик питания</span>
               </span>
             </Link>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="hidden items-center gap-2 md:flex">
               {authenticated ? (
                 <nav className="flex flex-wrap items-center gap-1">
                   {navItems.map((item) => (
@@ -86,7 +95,7 @@ function RootComponent() {
                       {item.label}
                     </Link>
                   ))}
-                  <MoreNav items={moreItems} />
+                  <MoreNav items={desktopMoreItems} />
                   {isPlatformAdmin ? (
                     <Link
                       to="/platform"
@@ -115,11 +124,30 @@ function RootComponent() {
                 </Link>
               )}
             </div>
+            {authenticated ? (
+              <Link
+                to="/account"
+                className="max-w-[42%] truncate rounded-full border border-line bg-cream px-3 py-2 text-sm font-semibold text-ink md:hidden"
+              >
+                {user ? accountLabel(user) : 'Аккаунт'}
+              </Link>
+            ) : (
+              <Link to="/login" className={`${buttonClass({ variant: 'secondary' })} md:hidden`}>
+                Войти
+              </Link>
+            )}
           </div>
         </header>
-        <main>
+        <main className={authenticated ? 'pb-40 md:pb-0' : undefined}>
           <Outlet />
         </main>
+        {authenticated ? (
+          <MobileNav
+            moreItems={moreItems}
+            accountLabel={user ? `${accountLabel(user)} · ${roleLabel(user.role)}` : 'Аккаунт'}
+            onLogout={() => logout()}
+          />
+        ) : null}
       </div>
     </React.Fragment>
   );

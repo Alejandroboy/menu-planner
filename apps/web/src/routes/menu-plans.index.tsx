@@ -75,10 +75,15 @@ function MenuPlansPage() {
         description="Соберите блюда на день и получите список покупок."
         actions={
           canWrite ? (
-            <Link to="/menu-plans/new" className={buttonClass()}>
-              <IconPlus />
-              Новый план
-            </Link>
+            <>
+              <Link to="/trips/new" className={buttonClass({ variant: 'secondary' })}>
+                Новый выезд
+              </Link>
+              <Link to="/menu-plans/new" className={buttonClass()}>
+                <IconPlus />
+                Новый план
+              </Link>
+            </>
           ) : null
         }
       />

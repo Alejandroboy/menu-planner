@@ -3,7 +3,8 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useIngredients } from '@/api/use-ingredients.hook';
 import { useMenuPlans } from '@/api/use-menu-plans.hook';
 import { useRecipes } from '@/api/use-recipes.hook';
-import { MenuPlan } from '@/api/types';
+import { useTrips } from '@/api/use-trips.hook';
+import { MenuPlan, Trip } from '@/api/types';
 import { DEFAULT_SETTINGS, useSettings } from '@/api/use-settings.hook';
 import { mealLabels } from '@/lib/meal-labels';
 import {
@@ -25,8 +26,12 @@ import {
   weekRange,
 } from '@/lib/week-range';
 import { useAuth } from '@/auth';
+import { pickCurrentTrip, tripDayCount } from '@/lib/trip-dates';
 
 export const Route = createFileRoute('/')({
+  validateSearch: (search: Record<string, unknown>): { week?: boolean } => ({
+    week: search.week === true || search.week === '1' || search.week === 1 ? true : undefined,
+  }),
   component: MainPage,
 });
 
@@ -39,7 +44,9 @@ function todayInputValue() {
 }
 
 function MainPage() {
+  const { week } = Route.useSearch();
   const plansQuery = useMenuPlans();
+  const tripsQuery = useTrips();
   const recipes = useRecipes();
   const ingredients = useIngredients();
   const { canWrite } = useAuth();
@@ -88,12 +95,26 @@ function MainPage() {
     (range.from !== currentWeek.from || range.to !== currentWeek.to) &&
     weekPlans.length > 0;
 
-  if (plansQuery.isLoading) {
-    return <StatusMessage title="Загружаем неделю…" />;
+  const currentTrip = pickCurrentTrip((tripsQuery.data ?? []) as Trip[], today);
+
+  if (plansQuery.isLoading || tripsQuery.isLoading) {
+    return <StatusMessage title="Загружаем кухню…" />;
+  }
+
+  if (tripsQuery.error) {
+    return (
+      <StatusMessage title="Не удалось загрузить выезд" description={tripsQuery.error.message} />
+    );
+  }
+
+  if (currentTrip && !week) {
+    return <TripHome trip={currentTrip} canWrite={canWrite} labels={labels} />;
   }
 
   if (plansQuery.error) {
-    return <StatusMessage title="Не удалось загрузить планы" description={plansQuery.error.message} />;
+    return (
+      <StatusMessage title="Не удалось загрузить планы" description={plansQuery.error.message} />
+    );
   }
 
   return (
@@ -101,16 +122,21 @@ function MainPage() {
       <PageHeader
         eyebrow="Рабочая неделя"
         title="Кухня на неделю"
-        description="Смотрите планы по дням, открывайте закупку и печатайте техкарты блюд."
+        description="Планы по дням, закупка и блюда на неделю."
         actions={
           <>
             <Link to="/shopping" className={buttonClass()}>
               Закупка недели
             </Link>
             {canWrite ? (
-              <Link to="/menu-plans/new" className={buttonClass({ variant: 'secondary' })}>
-                Новый план
-              </Link>
+              <>
+                <Link to="/trips/new" className={buttonClass({ variant: 'secondary' })}>
+                  Новый выезд
+                </Link>
+                <Link to="/menu-plans/new" className={buttonClass({ variant: 'secondary' })}>
+                  Новый план
+                </Link>
+              </>
             ) : null}
           </>
         }
@@ -189,7 +215,7 @@ function MainPage() {
             return (
               <Card
                 key={date}
-                className={`h-full ${isToday ? 'border-forest-500 ring-2 ring-forest-100' : ''}`}
+                className={`h-full ${dayPlans.length === 0 ? 'hidden lg:block' : ''} ${isToday ? 'border-forest-500 ring-2 ring-forest-100' : ''}`}
               >
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-clay-500">
                   {dayLabels[index]}
@@ -231,7 +257,7 @@ function MainPage() {
         </div>
       )}
 
-      <div className="mt-8 grid gap-3 sm:grid-cols-3">
+      <div className="mt-8 hidden gap-3 sm:grid sm:grid-cols-3">
         <CatalogLink
           to="/menu-plans"
           title="Планы"
@@ -256,6 +282,97 @@ function MainPage() {
           }
         />
       </div>
+    </Page>
+  );
+}
+
+function TripHome({
+  trip,
+  canWrite,
+  labels,
+}: {
+  trip: Trip;
+  canWrite: boolean;
+  labels: Record<string, string>;
+}) {
+  const days = tripDayCount(trip.startDate, trip.endDate);
+  const incompleteRecipes = incompletePlanRecipes(
+    trip.plans.flatMap((plan) => plan.items.map((item) => item.recipe)),
+  );
+
+  return (
+    <Page>
+      <PageHeader
+        eyebrow="Выезд"
+        title={trip.name}
+        description={`${formatDate(trip.startDate)} — ${formatDate(trip.endDate)}. ${days} ${pluralize(days, 'день', 'дня', 'дней')}, ${trip.servings} ${pluralize(trip.servings, 'человек', 'человека', 'человек')}.`}
+        actions={
+          <>
+            <Link to="/shopping" search={{ tripId: trip.id }} className={buttonClass()}>
+              Закупка выезда
+            </Link>
+            <Link
+              to="/trips/$tripId"
+              params={{ tripId: String(trip.id) }}
+              className={buttonClass({ variant: 'secondary' })}
+            >
+              Дни выезда
+            </Link>
+            {canWrite ? (
+              <Link to="/trips/new" className={buttonClass({ variant: 'secondary' })}>
+                Новый выезд
+              </Link>
+            ) : null}
+          </>
+        }
+      />
+
+      {incompleteRecipes.length > 0 ? (
+        <p className="mb-4 rounded-2xl border border-line bg-clay-50 px-4 py-3 text-sm text-clay-600">
+          В планах выезда не хватает веса у рецептов: {incompleteRecipes.join(', ')}.{' '}
+          <Link to="/quality" className="font-semibold underline">
+            Открыть проверку
+          </Link>
+        </p>
+      ) : null}
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        {trip.plans.map((plan) => (
+          <Card key={plan.id}>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-clay-500">
+              {formatDate(`${toDateInputValue(plan.date)}T12:00:00.000Z`)}
+            </p>
+            <Link
+              to="/menu-plans/$menuPlanId"
+              params={{ menuPlanId: String(plan.id) }}
+              className="mt-1 block font-display text-2xl hover:text-forest-700"
+            >
+              {plan.name}
+            </Link>
+            <p className="mt-2 text-sm text-muted">
+              {plan.items.length} {pluralize(plan.items.length, 'блюдо', 'блюда', 'блюд')}
+            </p>
+            {plan.items.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">Пока пусто. Откройте день и добавьте блюда.</p>
+            ) : (
+              <ul className="mt-3 space-y-1 text-sm text-muted">
+                {plan.items.slice(0, 6).map((item) => (
+                  <li key={item.id}>
+                    {item.mealType ? `${labels[item.mealType]} · ` : ''}
+                    {item.recipe?.name ?? `Рецепт ${item.recipeId}`}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        ))}
+      </div>
+
+      <p className="mt-6 text-sm text-muted">
+        <Link to="/" search={{ week: true }} className="font-semibold underline">
+          Показать неделю кухни
+        </Link>
+      </p>
     </Page>
   );
 }

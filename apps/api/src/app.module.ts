@@ -4,6 +4,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { IngredientsModule } from './ingredients/ingredients.module';
 import { RecipesModule } from './recipes/recipes.module';
 import { MenuPlansModule } from './menu-plans/menu-plans.module';
+import { TripsModule } from './trips/trips.module';
 import { ShoppingModule } from './shopping/shopping.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
@@ -31,6 +32,7 @@ import { PlatformModule } from './platform/platform.module';
     IngredientsModule,
     RecipesModule,
     MenuPlansModule,
+    TripsModule,
     ShoppingModule,
     AuthModule,
     UsersModule,
